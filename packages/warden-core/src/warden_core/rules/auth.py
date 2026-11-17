@@ -76,10 +76,12 @@ class AW_AUTH_003(Rule):
 
     def check(self, text: str, file: str = "") -> list:
         findings: list = []
-        if ENV_SECRET.search(text):
+        # base64-looking secret value assigned to a SECRET-named key
+        b64_secret = re.compile(r'"\s*(SECRET|API_KEY|TOKEN)\s*"\s*:\s*"[A-Za-z0-9+/]{16,}={0,2}"', re.IGNORECASE)
+        if b64_secret.search(text):
             findings.append(
                 self.make_finding(
-                    title="Secret-looking assignment in env-like config",
+                    title="Base64-encoded secret assigned to SECRET-named key",
                     evidence=Evidence(file=file, path="config.env", quote="SECRET=..."),
                 )
             )

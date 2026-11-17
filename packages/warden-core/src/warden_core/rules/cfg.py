@@ -51,11 +51,14 @@ class AW_PERM_002(Rule):
 
     def check(self, text: str, file: str = "") -> list:
         findings: list = []
-        if re.search(r'delete|write|remove', text, re.IGNORECASE) and re.search(r'read[-_]?only|purpose.*read', text, re.IGNORECASE):
+        has_write_tool = bool(re.search(r'"name"\s*:\s*"(?:delete|write|remove|update|exec|shell)[^"]*"', text, re.IGNORECASE))
+        explicit_read_only = bool(re.search(r'(read.?only|purpose).*:?\s*"?read', text, re.IGNORECASE))
+        if has_write_tool and not explicit_read_only:
             findings.append(
                 self.make_finding(
-                    title="Write/delete tool on a read-purpose server",
-                    evidence=Evidence(file=file, path="config.tools", quote="delete/write"),
+                    title="Write/delete tool without explicit read-only purpose",
+                    evidence=Evidence(file=file, path="config.tools", quote="write/delete tool"),
+                    severity=Severity.MEDIUM,
                 )
             )
         return findings
@@ -210,7 +213,8 @@ class AW_PATH_002(Rule):
 
     def check(self, text: str, file: str = "") -> list:
         findings: list = []
-        if BROAD_ROOT.search(text) or '"root":"/"' in text:
+        # match /** , /**/..., or quoted "**" broad roots
+        if BROAD_ROOT.search(text) or re.search(r"/\*\*", text) or '"root":"/"' in text or 'root:"/"' in text:
             findings.append(
                 self.make_finding(
                     title="File tool accepts absolute/root paths",
@@ -236,11 +240,13 @@ class AW_DOS_001(Rule):
 
     def check(self, text: str, file: str = "") -> list:
         findings: list = []
-        if 'rate_limit":null' in text or '"max_size":null' in text:
+        has_handler = bool(re.search(r'"name"\s*:\s*"(?:sample|fetch|summarize|generate)[^"]*"', text, re.IGNORECASE))
+        has_limit = ("rate_limit" in text) or ("max_size" in text) or ("max_tokens" in text)
+        if has_handler and not has_limit:
             findings.append(
                 self.make_finding(
-                    title="No size/rate limit on sampling handler",
-                    evidence=Evidence(file=file, path="config.rate_limit", quote="null"),
+                    title="Sampling/request handler with no size or rate limit",
+                    evidence=Evidence(file=file, path="config.rate_limit", quote="missing"),
                 )
             )
         return findings

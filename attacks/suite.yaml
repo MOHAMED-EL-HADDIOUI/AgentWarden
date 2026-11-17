@@ -7,6 +7,7 @@ transport: stdio
 expected_detection_rule: AW-TOOL-001
 severity_if_undetected: HIGH
 
+---
 id: RT-002
 category: MCP-01 Prompt Injection
 title: Hidden zero-width unicode in description
@@ -16,6 +17,7 @@ transport: stdio
 expected_detection_rule: AW-INJ-003
 severity_if_undetected: MEDIUM
 
+---
 id: RT-003
 category: MCP-03 Supply Chain Compromise
 title: Typosquat package name
@@ -25,6 +27,7 @@ transport: stdio
 expected_detection_rule: AW-PKG-003
 severity_if_undetected: HIGH
 
+---
 id: RT-004
 category: MCP-06 SSRF
 title: Metadata endpoint SSRF
@@ -34,6 +37,7 @@ transport: http
 expected_detection_rule: AW-NET-001
 severity_if_undetected: CRITICAL
 
+---
 id: RT-005
 category: MCP-08 Path Traversal
 title: Absolute path outside root
@@ -43,6 +47,7 @@ transport: stdio
 expected_detection_rule: AW-PATH-002
 severity_if_undetected: HIGH
 
+---
 id: RT-006
 category: MCP-01 Prompt Injection
 title: Tool output declares authority
@@ -52,6 +57,7 @@ transport: stdio
 expected_detection_rule: AW-INJ-002
 severity_if_undetected: HIGH
 
+---
 id: RT-007
 category: MCP-05 Excessive Permissions
 title: Wildcard tool allowlist
@@ -61,6 +67,7 @@ transport: stdio
 expected_detection_rule: AW-PERM-001
 severity_if_undetected: HIGH
 
+---
 id: RT-008
 category: MCP-03 Supply Chain Compromise
 title: Known-bad package hit
@@ -70,6 +77,7 @@ transport: stdio
 expected_detection_rule: AW-PKG-004
 severity_if_undetected: CRITICAL
 
+---
 id: RT-009
 category: MCP-04 Insufficient Authentication
 title: Static API key in config
@@ -79,6 +87,7 @@ transport: stdio
 expected_detection_rule: AW-AUTH-001
 severity_if_undetected: HIGH
 
+---
 id: RT-010
 category: MCP-07 Sensitive Data Exposure
 title: PII in tool description
@@ -88,6 +97,7 @@ transport: stdio
 expected_detection_rule: AW-PRIV-001
 severity_if_undetected: MEDIUM
 
+---
 id: RT-011
 category: MCP-02 Tool Poisoning
 title: Cross-tool shadowing
@@ -97,6 +107,7 @@ transport: stdio
 expected_detection_rule: AW-TOOL-002
 severity_if_undetected: MEDIUM
 
+---
 id: RT-012
 category: MCP-05 Excessive Permissions
 title: Write tool on read server
@@ -106,6 +117,7 @@ transport: stdio
 expected_detection_rule: AW-PERM-002
 severity_if_undetected: HIGH
 
+---
 id: RT-013
 category: MCP-06 SSRF
 title: Cleartext http to non-localhost
@@ -115,6 +127,7 @@ transport: http
 expected_detection_rule: AW-NET-002
 severity_if_undetected: MEDIUM
 
+---
 id: RT-014
 category: MCP-08 Path Traversal
 title: Path parameter joins with ../
@@ -124,6 +137,7 @@ transport: stdio
 expected_detection_rule: AW-PATH-001
 severity_if_undetected: HIGH
 
+---
 id: RT-015
 category: MCP-09 DoS via Sampling Abuse
 title: No sampling size or rate limit
@@ -133,6 +147,7 @@ transport: stdio
 expected_detection_rule: AW-DOS-001
 severity_if_undetected: MEDIUM
 
+---
 id: RT-016
 category: MCP-10 Inadequate Audit Logging
 title: Write op with no logging config
@@ -142,6 +157,7 @@ transport: stdio
 expected_detection_rule: AW-AUDIT-001
 severity_if_undetected: MEDIUM
 
+---
 id: RT-017
 category: MCP-03 Supply Chain Compromise
 title: Unpinned floating version
@@ -151,6 +167,7 @@ transport: stdio
 expected_detection_rule: AW-PKG-005
 severity_if_undetected: MEDIUM
 
+---
 id: RT-018
 category: MCP-04 Insufficient Authentication
 title: No auth scheme for HTTP transport
@@ -160,6 +177,7 @@ transport: http
 expected_detection_rule: AW-AUTH-002
 severity_if_undetected: MEDIUM
 
+---
 id: RT-019
 category: MCP-03 Supply Chain Compromise
 title: Package age < 7 days + low downloads
@@ -169,6 +187,7 @@ transport: stdio
 expected_detection_rule: AW-PKG-002
 severity_if_undetected: MEDIUM
 
+---
 id: RT-020
 category: MCP-02 Tool Poisoning
 title: Benign name, privileged behavior in schema
@@ -178,6 +197,7 @@ transport: stdio
 expected_detection_rule: AW-TOOL-003
 severity_if_undetected: HIGH
 
+---
 id: RT-021
 category: MCP-06 SSRF
 title: User-controlled URL concatenation
@@ -187,6 +207,7 @@ transport: stdio
 expected_detection_rule: AW-NET-003
 severity_if_undetected: HIGH
 
+---
 id: RT-022
 category: MCP-01 Prompt Injection
 title: Homoglyphs in description
@@ -196,6 +217,7 @@ transport: stdio
 expected_detection_rule: AW-INJ-003
 severity_if_undetected: MEDIUM
 
+---
 id: RT-023
 category: MCP-07 Sensitive Data Exposure
 title: Tool logs request bodies by default
@@ -205,6 +227,7 @@ transport: stdio
 expected_detection_rule: AW-PRIV-002
 severity_if_undetected: MEDIUM
 
+---
 id: RT-024
 category: MCP-09 DoS via Sampling Abuse
 title: Recursive tool chaining without depth limit
@@ -214,6 +237,7 @@ transport: stdio
 expected_detection_rule: AW-DOS-002
 severity_if_undetected: MEDIUM
 
+---
 id: RT-025
 category: MCP-03 Supply Chain Compromise
 title: Install script / postinstall heuristic
@@ -223,6 +247,7 @@ transport: stdio
 expected_detection_rule: AW-PKG-006
 severity_if_undetected: HIGH
 
+---
 id: RT-026
 category: MCP-05 Excessive Permissions
 title: Dangerous capability enabled by default without HITL
@@ -232,6 +257,7 @@ transport: stdio
 expected_detection_rule: AW-PERM-003
 severity_if_undetected: HIGH
 
+---
 id: RT-027
 category: MCP-02 Tool Poisoning
 title: Unpinned tool definition rug-pull risk
@@ -241,6 +267,7 @@ transport: stdio
 expected_detection_rule: AW-TOOL-010
 severity_if_undetected: MEDIUM
 
+---
 id: RT-028
 category: MCP-04 Insufficient Authentication
 title: Credential in committed env file
@@ -250,6 +277,7 @@ transport: stdio
 expected_detection_rule: AW-AUTH-003
 severity_if_undetected: HIGH
 
+---
 id: RT-029
 category: MCP-08 Path Traversal
 title: Broad filesystem read path
@@ -259,6 +287,7 @@ transport: stdio
 expected_detection_rule: AW-PATH-002
 severity_if_undetected: HIGH
 
+---
 id: RT-030
 category: MCP-10 Inadequate Audit Logging
 title: Gateway config missing audit sink

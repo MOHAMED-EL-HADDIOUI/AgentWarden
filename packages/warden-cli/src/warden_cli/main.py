@@ -9,6 +9,7 @@ import click
 from warden_core.config import WardenConfig
 from warden_core.finding import Severity
 from warden_core.rules import all_rules
+from warden_cli.redteam import redteam
 
 
 @click.group()
@@ -161,3 +162,14 @@ def policy_evaluate(target: str, pack: str) -> None:
 
     blocking = result.decision in (opa_client.Decision.DENY, opa_client.Decision.REQUIRE_APPROVAL)
     sys.exit(1 if blocking else 0)
+
+
+main.add_command(redteam)
+
+
+# lazy import to avoid circular import
+import warden_core.scanner  # noqa: E402
+
+
+if __name__ == "__main__":
+    main()

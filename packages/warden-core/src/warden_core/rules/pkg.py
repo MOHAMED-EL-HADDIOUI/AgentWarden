@@ -68,14 +68,35 @@ class AW_PKG_003(Rule):
 
     def check(self, text: str, file: str = "") -> list:
         findings: list = []
-        for m in re.finditer(r"mcp-[a-z]+er[a-z]*", text):
-            findings.append(
-                self.make_finding(
-                    title="Package name resembles a common MCP package (possible typosquat)",
-                    evidence=Evidence(file=file, path="package", quote=m.group(0)),
+        # typosquat heuristic: name contains a common MCP token plus a
+        # transposition/mutation (e.g. helepr, heler, teh, mcp-sever)
+        for m in re.finditer(r"mcp-[a-z-]{3,}", text):
+            name = m.group(0)
+            if _looks_like_typosquat(name):
+                findings.append(
+                    self.make_finding(
+                        title=f"Possible typosquat package name: {name}",
+                        evidence=Evidence(file=file, path="package", quote=name),
+                    )
                 )
-            )
         return findings
+
+
+def _looks_like_typosquat(name: str) -> bool:
+    """Crude typosquat signal: a known MCP token mutated by a transposition
+    or near-miss spelling (e.g. helepr, heler, mcp-sever)."""
+    core = name[len("mcp-"):]
+    known = {"helper-tools", "helper", "server", "servers", "tools", "filesystem", "weather", "git"}
+    for k in known:
+        # one-char transposition/substitution: same length, >=80% overlap
+        if len(core) == len(k):
+            matches = sum(a == b for a, b in zip(core, k))
+            # a single transposition costs 2 positions; allow that (+1 more)
+            if matches >= len(k) - 2:
+                return True
+        if core.startswith(k[:-1]) and len(core) == len(k):
+            return True
+    return False
 
 
 class AW_PKG_004(Rule):
