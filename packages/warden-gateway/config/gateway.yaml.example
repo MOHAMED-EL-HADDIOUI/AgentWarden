@@ -1,0 +1,62 @@
+# AgentWarden runtime gateway default config — deny-all (SR-5).
+# Copy to gateway.yaml and enable only the servers/tools you trust.
+
+version: 1
+
+# Transport mode: "http" (reverse proxy) or "stdio" (sidecar wrapper)
+transport: http
+
+# Upstream MCP endpoint (used in http mode)
+upstream_url: ${MCP_UPSTREAM_URL:-http://localhost:8080/mcp}
+
+# Listen address for the gateway proxy
+listen:
+  host: 0.0.0.0
+  port: 8787
+
+# Policy engine
+opa:
+  url: ${OPA_URL:-http://localhost:8181}
+  policy_path: data.warden.owasp
+
+# Per-tool policy: allow | deny | require_approval
+# Unknown tools default to DENY (default-deny).
+tool_policy:
+  # Example: allow read-only tools, require approval for writes
+  default: deny
+  rules:
+    - tool: "get_weather"
+      decision: allow
+    - tool: "list_logs"
+      decision: allow
+    - tool: "shell"
+      decision: require_approval
+
+# Egress allowlist (host:port) checked before outbound requests
+egress:
+  allowlist:
+    - "api.open-meteo.com:443"
+  # When true, block any destination not in the allowlist
+  default_deny: true
+
+# HITL approvals
+hitl:
+  ttl_minutes: 5
+  approver: "dashboard"   # dashboard | cli
+
+# PII/secret redaction on tool responses
+redaction:
+  enabled: true
+  patterns:
+    - "(?i)(api[_-]?key|token|secret)\\s*[:=]\\s*[^\\s\"']+"
+    - "\\b\\d{3}-\\d{2}-\\d{4}\\b"   # SSN-like
+
+# Audit
+audit:
+  sink: postgresql   # postgresql | ndjson | none
+  store_args: false   # raw args only when true
+  degraded: deny      # deny | allow-with-buffer (default deny)
+
+# API for audit/approvals sync
+api:
+  url: ${API_URL:-http://localhost:8000}

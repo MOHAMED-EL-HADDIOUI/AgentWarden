@@ -90,3 +90,74 @@ if __name__ == "__main__":
 
 # lazy import to avoid circular import
 import warden_core.scanner  # noqa: E402
+
+
+@main.group()
+def policy() -> None:
+    """Policy engine commands: test, evaluate."""
+
+
+@policy.command("test")
+@click.option("--pack", default="policies/packs/owasp-mcp-top10", show_default=True, help="Path to a Rego pack")
+def policy_test(pack: str) -> None:
+    """Run Rego unit tests (data.warden.test_*) for a policy pack."""
+    from warden_core import opa_client
+
+    client = opa_client.OPAClient(opa_path="opa", bundle_path=pack)
+    # `opa test` runs data.warden.test_* rules; surface results as a table.
+    import subprocess, json, tempfile, os
+
+    cmd = ["opa", "test", "-v", pack]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    except FileNotFoundError:
+        click.echo("opa binary not found on PATH (run via docker compose or install opa)", err=True)
+        sys.exit(2)
+    click.echo(proc.stdout)
+    if proc.stderr:
+        click.echo(proc.stderr, err=True)
+    sys.exit(0 if proc.returncode == 0 else 1)
+
+
+@policy.command("evaluate")
+@click.argument("target", type=click.Path(exists=True))
+@click.option("--pack", default="policies/packs/owasp-mcp-top10", show_default=True, help="Path to a Rego pack")
+def policy_evaluate(target: str, pack: str) -> None:
+    """Evaluate OPA policy against scan findings of `target`; print decision."""
+    from warden_core import opa_client, scanner
+
+    cfg = click.get_current_context().obj  # type: ignore[attr-defined]
+    findings = scanner.scan(target, offline=True, config=cfg)
+
+    input_doc = {
+        "scan": {
+            "findings": [
+                {
+                    "rule_id": f.rule_id,
+                    "severity": f.severity.value,
+                    "owasp": f.owasp,
+                    "title": f.title,
+                    "source": f.source,
+                    "confidence": f.confidence,
+                }
+                for f in findings
+            ]
+        }
+    }
+
+    client = opa_client.OPAClient(opa_path="opa", bundle_path=pack)
+    try:
+        result = client.evaluate(input_doc)
+    except RuntimeError as e:
+        click.echo(f"policy evaluation unavailable: {e}", err=True)
+        sys.exit(2)
+
+    click.echo(json.dumps({
+        "decision": result.decision.value,
+        "reasons": result.reasons,
+        "rule_ids": result.rule_ids,
+        "latency_ms": round(result.latency_ms, 2),
+    }, indent=2))
+
+    blocking = result.decision in (opa_client.Decision.DENY, opa_client.Decision.REQUIRE_APPROVAL)
+    sys.exit(1 if blocking else 0)

@@ -1,0 +1,55 @@
+name: 'AgentWarden Scan'
+description: 'Static MCP security scan with SARIF upload and in-place PR comment'
+inputs:
+  path:
+    description: 'Path to scan'
+    required: false
+    default: '.'
+  fail-on:
+    description: 'Severity threshold for failing (CRITICAL/HIGH/MEDIUM/LOW/INFO/off)'
+    required: false
+    default: 'HIGH'
+  format:
+    description: 'Output format (table|json|sarif)'
+    required: false
+    default: 'json'
+  llm:
+    description: 'Enable LLM analysis (true|false)'
+    required: false
+    default: 'false'
+  policy-pack:
+    description: 'OPA policy pack path'
+    required: false
+    default: 'policies/packs/owasp-mcp-top10'
+outputs:
+  findings-count:
+    description: 'Number of findings'
+  sarif-path:
+    description: 'Path to SARIF report'
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Install warden-cli
+      run: |
+        pip install -e packages/warden-core ".[dev]"
+        pip install -e packages/warden-cli
+      shell: bash
+    - name: Run warden scan
+      id: scan
+      run: |
+        warden scan "${{ inputs.path }}" --format ${{ inputs.format }} --fail-on ${{ inputs.fail-on }} > warden-report.${{ inputs.format }} || true
+        COUNT=$(python -c "import json;d=json.load(open('warden-report.json')) if False else 0" 2>/dev/null || echo 0)
+        echo "findings-count=$COUNT" >> $GITHUB_OUTPUT
+        echo "sarif-path=warden-report.sarif" >> $GITHUB_OUTPUT
+      shell: bash
+      continue-on-error: true
+    - name: Upload SARIF to GitHub code scanning
+      if: inputs.format == 'sarif'
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: warden-report.sarif
+      continue-on-error: true

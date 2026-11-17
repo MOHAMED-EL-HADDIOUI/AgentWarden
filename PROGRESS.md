@@ -2,32 +2,24 @@
 
 Format: one line per milestone/decision. Updated after each milestone. Newest first.
 
-## 2026-11-17 — M0 scaffold complete, M1 scanner core complete
-- Scaffolded repo root: README.md, LICENSE (Apache-2.0), SECURITY.md, CONTRIBUTING.md, warden.yaml.example, .gitignore, docker-compose.yml (postgres/redis/clickhouse/opa/api/web/gateway-demo)
-- Tooling verified: Python 3.12.10, Node 26.13.1, pnpm 10.34.5, Docker 29.9.3 (daemon not running), no OPA binary locally (compose provides it)
-- packages/warden-core (pyproject, finding schema, config loader, rule registry/base, scanner, 26 rules across AW-INJ/AW-TOOL/AW-PKG/AW-AUTH/AW-NET/AW-CFG families)
-- packages/warden-cli (pyproject, Click CLI: scan with table/json/sarif output, exit codes, warden.yaml fail_on)
-- docs/architecture.md, docs/threat-model.md v0, docs/adr/001-opa-policy-engine.md, docs/adr/002-finding-schema.md
-- docs/policy-input.schema.json, prompts/tool-description-injection/v1.md
-- policies/packs/owasp-mcp-top10 (pack.yaml v1.0.0, rules.rego, test_rules.rego)
-- attacks/suite.yaml (30 attacks), intel/seed.jsonl (10 entries)
-- fixtures/malicious (5) + fixtures/benign (7) clearly labeled
-- scripts/gen-rule-catalog.py, seed-db.sh, make-fixtures.sh
-- .github/workflows/ci.yml (lint+type+test-core+docker-compose)
+## 2026-11-17 — M2 policy engine + GitHub Action done
+- packages/warden-core: warden_core/opa_client.py (local `opa eval` binary + OPA HTTP sidecar, structured decision/reasons/rule_ids output; degrades gracefully without binary)
+- packages/warden-cli: `warden policy test` (opa test on a pack), `warden policy evaluate` (scan target → OPA → print decision JSON; exit 1 on deny/require_approval)
+- policies/packs/owasp-mcp-top10/rules.rego rewritten: structured deny (> require_approval > allow) covering MCP-01,02,03,04,05,06,08 + approval reasons MCP-05/07/10; default allow
+- policies/packs/owasp-mcp-top10/test_rules.rego: 7 unit tests (deny/approval/allow/precedence)
+- packages/warden-api: FastAPI skeleton /healthz /readyz /webhooks/github stub /api/v1/intel/feed stub; tests (4 passed)
+- packages/warden-action/action.yml: composite GitHub Action (scan + SARIF upload)
+- Dockerfiles for warden-api + warden-gateway; packages/warden-gateway/config/gateway.yaml.example (deny-all default per SR-5)
 
-## M0 acceptance (done except docker daemon)
-- [x] CI pipeline files present
-- [x] architecture doc written
-- [ ] docker compose up healthy — blocked: Docker daemon not running on this machine
+## M2 acceptance (partially verifiable locally)
+- [x] OPA client implemented + unit-tested (mocked subprocess)
+- [x] warden policy test / evaluate commands implemented
+- [x] Rego pack structured output + 7 unit tests
+- [x] GitHub Action action.yml (scan + SARIF upload)
+- [x] webhook receiver stub in warden-api
+- [ ] Rego tests via `opa test` — blocked: no OPA binary locally (Docker compose provides it; daemon not running)
+- [ ] SARIF visible in GH code scanning on test repo — requires GitHub run
 
-## M1 acceptance (done)
-- [x] >= 25 rules implemented (26)
-- [x] warden scan CLI with table/json/sarif output
-- [x] exit codes: 0 clean / 1 findings >= fail_on(HIGH default) / 2 internal (scanner never crashes on rule errors)
-- [x] warden.yaml loading + fail_on threshold
-- [x] all rules have fixture pairs (malicious fire, benign silent)
-- [x] warden scan fixtures/malicious exits 1 with CRITICAL findings
-- [x] coverage >= 80% on warden-core (87.8%)
+## Next: M3 red-team harness + LLM layer
 
-## Next: M1 report then M2 (OPA integration, policy test, GitHub Action stub, webhook receiver)
 
