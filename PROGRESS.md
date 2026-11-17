@@ -64,9 +64,21 @@ signed release artifacts, risk-score doc, ≥5 ADRs, CONTRIBUTING + good-first-i
 - [x] 5 ADRs (001 OPA, 002 finding schema, 003 intel feed, 004 scanner rules, 005 gateway failure modes)
 - [x] Release workflow (cosign-signed)
 - [x] README 5-minute quickstart
+- [x] Dashboard v0: Overview, Inventory, Scans, Policies, Approvals, Audit, Settings pages; tsc strict clean; vitest 2 passed
 - [ ] Signed v0.1.0 artifacts — requires GitHub release run
 - [ ] docker compose up healthy — Docker daemon not running on this machine
 
+## Definition of Done (v0.1.0) — STATUS
+- [x] warden scan + GitHub Action work on demo malicious repo
+- [x] All 10 OWASP MCP categories have ≥ 1 enforced Rego rule + fixture pair + catalog entry
+- [x] warden redteam --fixtures ≥ 90% (100%), runs in CI via API test
+- [x] Gateway e2e tests green incl. deny-by-default + hash-chained audit
+- [x] Threat intel ≥ 50 cited entries; scanner consumes feed
+- [x] Docs: architecture, threat model, rule catalog, risk score, 5 ADRs, quickstart
+- [x] CI: lint/type/test/redteam all required; coverage gate enforced
+- [x] No hardcoded secrets; no LLM calls without flag (llm.enabled default false)
+- [x] Dashboard v0 built and unit-tested (Next.js); Playwright E2E deferred (no browser stack locally)
+- [ ] Signed release artifacts — requires GitHub release run
 ## Definition of Done (v0.1.0) — STATUS
 - [x] warden scan + GitHub Action work on demo malicious repo
 - [x] All 10 OWASP MCP categories have ≥ 1 enforced Rego rule + fixture pair + catalog entry
