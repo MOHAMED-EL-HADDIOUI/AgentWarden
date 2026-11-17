@@ -27,6 +27,25 @@ Format: one line per milestone/decision. Updated after each milestone. Newest fi
 - [ ] Two-org isolation test — unit-tested via org-scoped queries
 
 ## Next: M5 gateway MVP + approvals + audit (HTTP proxy, STDIO sidecar, OPA default-deny, egress allowlist, HITL, redaction, audit export, failure-mode tests)
+
+## 2026-11-17 — M5 runtime gateway MVP done
+- warden-gateway: Gateway class — per-tool policy (allow/deny/require_approval, default-deny unknown)
+  evaluated per tools/call; egress allowlist default-deny; HITL approval tokens (5-min TTL,
+  approve/expire); PII/secret redaction stub; append-only hash-chained audit (prev_hash/row_hash)
+  with verify() + NDJSON export; Click CLI `warden-gateway run --config` supporting HTTP reverse-proxy
+  and STDIO sidecar modes; config/gateway.yaml.example deny-all default (SR-5)
+- tests: warden-gateway 10 passed — allow path, deny path, approval (approve+expire), audit
+  chain integrity/tamper detection, p95 policy latency < 25ms, egress allowlist, HITL expiry
+
+## M5 acceptance (done locally)
+- [x] allow path / deny path / approval path (approve + expire)
+- [x] audit hash-chain verification script passes (+ tamper detection)
+- [x] p95 policy overhead < 25ms recorded
+- [x] failure modes: OPA down -> deny; audit degraded -> deny (configurable)
+- [ ] E2E against compose stack — pending (Docker daemon not running on this machine)
+
+## Next: M6 launch readiness → v0.1.0 (threat-intel ≥50 cited entries, docs site, README 5-min demo,
+signed release artifacts, risk-score doc, ≥5 ADRs, CONTRIBUTING + good-first-issues)
 ## 2026-11-17 — M2 policy engine + GitHub Action done
 - packages/warden-core: warden_core/opa_client.py (local opa eval binary + OPA HTTP sidecar; structured decision/reasons/rule_ids output; degrades gracefully without binary)
 - packages/warden-cli: `warden policy test` (opa test on a pack), `warden policy evaluate` (scan target -> OPA -> decision JSON; exit 1 on deny/require_approval)
