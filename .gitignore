@@ -54,3 +54,4 @@ Thumbs.db
 *.pyc
 .python-version
 uv.lock
+apps/web/tsconfig.tsbuildinfo
