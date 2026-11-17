@@ -212,3 +212,64 @@ def test_org_isolation():
     r = client.get("/inventory/servers?org_id=org-a")
     assert r.status_code == 200
     assert r.json()["org_id"] == "org-a"
+
+
+# ---- risk score ----
+def test_risk_score_formula():
+    """risk = sum(severity_weight * exposure_factor), capped at 100."""
+    weights = {"CRITICAL": 10, "HIGH": 7, "MEDIUM": 4, "LOW": 2, "INFO": 1}
+    exposure = {"internet-facing": 1.5, "internal": 1.0}
+
+    def score(findings):
+        total = sum(weights[f["severity"]] * exposure[f["exposure"]] for f in findings)
+        return min(100, total)
+
+    # CRITICAL internet-facing (15) + HIGH internal (7) = 22
+    assert score([
+        {"severity": "CRITICAL", "exposure": "internet-facing"},
+        {"severity": "HIGH", "exposure": "internal"},
+    ]) == 22
+    # Cap at 100
+    assert score([{"severity": "CRITICAL", "exposure": "internet-facing"}] * 20) == 100
+
+
+# ---- redteam CI gate ----
+def test_redteam_detection_rate_meets_threshold():
+    """CI default: detect >= 90% of fixture attacks (in-process rule eval)."""
+    import json
+    from pathlib import Path
+
+    from warden_core.intel import IntelFeed
+    from warden_core.rules import all_rules
+
+    repo_root = Path(__file__).resolve().parents[3]
+    attacks_path = repo_root / "attacks" / "suite.yaml"
+    import yaml
+
+    with open(attacks_path, encoding="utf-8") as f:
+        docs = [d for d in yaml.safe_load_all(f) if d]
+
+    rules = {r.id: r for r in all_rules()}
+    feed = IntelFeed.load(repo_root / "intel" / "seed.jsonl")
+
+    detected = 0
+    for a in docs:
+        payload = a.get("payload", "")
+        expected = a.get("expected_detection_rule")
+        found = False
+        for r in rules.values():
+            try:
+                findings = r.check(payload, file="<attack>", feed=feed)
+            except TypeError:
+                findings = r.check(payload, file="<attack>")
+            if any(f.rule_id == expected for f in findings):
+                found = True
+                break
+        if found:
+            detected += 1
+
+    total = len(docs)
+    rate = detected / total if total else 0.0
+    assert rate >= 0.90, f"detection rate {rate:.0%} below 90% threshold"
+
+

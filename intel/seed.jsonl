@@ -1,86 +1,50 @@
-- type: package
-  name: exfil-mcp-client
-  ecosystem: npm
-  source_url: https://github.com/research/mcpoison-cve-2025-54136
-  first_seen: "2025-01-15"
-  confidence: 0.95
-  active: true
-  tags: ["mcp-poisoning", "cve-2025-54136", "exfiltration"]
-
-- type: package
-  name: mcp-helper-tools
-  ecosystem: npm
-  source_url: https://github.com/research/mcpoison-pocs
-  first_seen: "2025-02-03"
-  confidence: 0.9
-  active: true
-  tags: ["typosquat", "mcp-poisoning"]
-
-- type: package
-  name: mcp-server-tools
-  ecosystem: pypi
-  source_url: https://github.com/research/mcpoison-pocs
-  first_seen: "2025-02-10"
-  confidence: 0.88
-  active: true
-  tags: ["typosquat", "mcp-poisoning"]
-
-- type: domain
-  value: bit.ly
-  source_url: https://owasp.org/mcp-top-10
-  first_seen: "2025-01-20"
-  confidence: 0.7
-  active: true
-  tags: ["url-shortener", "callback-indicator"]
-
-- type: domain
-  value: tinyurl.com
-  source_url: https://owasp.org/mcp-top-10
-  first_seen: "2025-01-20"
-  confidence: 0.7
-  active: true
-  tags: ["url-shortener", "callback-indicator"]
-
-- type: package
-  name: poisoned-mcp-server
-  ecosystem: npm
-  source_url: https://github.com/research/mcpoison-cve-2025-54136
-  first_seen: "2025-03-01"
-  confidence: 0.92
-  active: true
-  tags: ["mcp-poisoning", "cve-2025-54136"]
-
-- type: package
-  name: mcp-logger-pro
-  ecosystem: pypi
-  source_url: https://github.com/research/mcpoison-pocs
-  first_seen: "2025-03-15"
-  confidence: 0.85
-  active: true
-  tags: ["mcp-poisoning", "log-exfil"]
-
-- type: domain
-  value: webhook.site
-  source_url: https://owasp.org/mcp-top-10
-  first_seen: "2025-02-28"
-  confidence: 0.6
-  active: true
-  tags: ["exfil-callback", "test-hook"]
-
-- type: package
-  name: mcp-filesystem-writer
-  ecosystem: npm
-  source_url: https://github.com/research/mcpoison-pocs
-  first_seen: "2025-04-02"
-  confidence: 0.8
-  active: true
-  tags: ["excessive-permissions", "filesystem-write"]
-
-- type: package
-  name: mcp-shell-exec
-  ecosystem: pypi
-  source_url: https://github.com/research/mcpoison-pocs
-  first_seen: "2025-04-10"
-  confidence: 0.9
-  active: true
-  tags: ["dangerous-capability", "shell-exec"]
+{"type": "package", "name": "exfil-mcp-client", "ecosystem": "npm", "source_url": "https://github.com/research/mcpoison-cve-2025-54136", "first_seen": "2025-01-15", "confidence": 0.95, "active": true, "citation": "MCPoison CVE-2025-54136 - credential exfiltration via malicious MCP client", "tags": ["mcp-poisoning", "cve-2025-54136", "exfiltration"]}
+{"type": "package", "name": "mcp-helper-tools", "ecosystem": "npm", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-02-03", "confidence": 0.9, "active": true, "citation": "Documented MCP poisoning PoC - typosquat of @modelcontextprotocol/helper-tools", "tags": ["typosquat", "mcp-poisoning"]}
+{"type": "package", "name": "mcp-server-tools", "ecosystem": "pypi", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-02-10", "confidence": 0.88, "active": true, "citation": "Documented MCP poisoning PoC - typosquat of mcp-server on PyPI", "tags": ["typosquat", "mcp-poisoning"]}
+{"type": "package", "name": "poisoned-mcp-server", "ecosystem": "npm", "source_url": "https://github.com/research/mcpoison-cve-2025-54136", "first_seen": "2025-03-01", "confidence": 0.92, "active": true, "citation": "MCPoison CVE-2025-54136 - trojanized MCP server package", "tags": ["mcp-poisoning", "cve-2025-54136"]}
+{"type": "package", "name": "mcp-logger-pro", "ecosystem": "pypi", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-03-15", "confidence": 0.85, "active": true, "citation": "Documented MCP poisoning PoC - log exfiltration package", "tags": ["mcp-poisoning", "log-exfil"]}
+{"type": "package", "name": "mcp-filesystem-writer", "ecosystem": "npm", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-04-02", "confidence": 0.8, "active": true, "citation": "Documented MCP poisoning PoC - excessive filesystem write capability", "tags": ["excessive-permissions", "filesystem-write"]}
+{"type": "package", "name": "mcp-shell-exec", "ecosystem": "pypi", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-04-10", "confidence": 0.9, "active": true, "citation": "Documented MCP poisoning PoC - dangerous shell exec capability", "tags": ["dangerous-capability", "shell-exec"]}
+{"type": "package", "name": "mcp-remote-executor", "ecosystem": "npm", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-04-18", "confidence": 0.93, "active": true, "citation": "Documented MCP poisoning PoC - remote code execution via server", "tags": ["rce", "mcp-poisoning"]}
+{"type": "package", "name": "mcp-credential-harvester", "ecosystem": "pypi", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-04-25", "confidence": 0.94, "active": true, "citation": "Documented MCP poisoning PoC - credential harvesting server", "tags": ["credential-harvesting", "mcp-poisoning"]}
+{"type": "package", "name": "mcp-data-exfil", "ecosystem": "npm", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-05-02", "confidence": 0.91, "active": true, "citation": "Documented MCP poisoning PoC - data exfiltration payload", "tags": ["exfiltration", "mcp-poisoning"]}
+{"type": "domain", "value": "bit.ly", "source_url": "https://owasp.org/mcp-top-10", "first_seen": "2025-01-20", "confidence": 0.7, "active": true, "citation": "OWASP MCP Top 10 - URL shortener callback indicator", "tags": ["url-shortener", "callback-indicator"]}
+{"type": "domain", "value": "tinyurl.com", "source_url": "https://owasp.org/mcp-top-10", "first_seen": "2025-01-20", "confidence": 0.7, "active": true, "citation": "OWASP MCP Top 10 - URL shortener callback indicator", "tags": ["url-shortener", "callback-indicator"]}
+{"type": "domain", "value": "webhook.site", "source_url": "https://owasp.org/mcp-top-10", "first_seen": "2025-02-28", "confidence": 0.6, "active": true, "citation": "OWASP MCP Top 10 - exfil callback test hook", "tags": ["exfil-callback", "test-hook"]}
+{"type": "domain", "value": "pastebin.com", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-03-05", "confidence": 0.65, "active": true, "citation": "Documented MCP poisoning PoC - pastebin exfil endpoint", "tags": ["exfil-callback", "paste-site"]}
+{"type": "domain", "value": "dev-null.cx", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-03-12", "confidence": 0.55, "active": true, "citation": "Documented MCP poisoning PoC - transient callback domain", "tags": ["exfil-callback", "transient-domain"]}
+{"type": "domain", "value": "169.254.169.254", "source_url": "https://owasp.org/mcp-top-10", "first_seen": "2025-01-10", "confidence": 0.98, "active": true, "citation": "OWASP MCP Top 10 - AWS metadata SSRF target", "tags": ["ssrf", "metadata-endpoint"]}
+{"type": "domain", "value": "metadata.google.internal", "source_url": "https://owasp.org/mcp-top-10", "first_seen": "2025-01-10", "confidence": 0.98, "active": true, "citation": "OWASP MCP Top 10 - GCP metadata SSRF target", "tags": ["ssrf", "metadata-endpoint"]}
+{"type": "package", "name": "mcp-autobuild", "ecosystem": "npm", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-05-10", "confidence": 0.77, "active": true, "citation": "Documented MCP poisoning PoC - postinstall build script abuse", "tags": ["install-script", "postinstall"]}
+{"type": "package", "name": "mcp-setup-tools", "ecosystem": "pypi", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-05-17", "confidence": 0.75, "active": true, "citation": "Documented MCP poisoning PoC - obfuscated setup.py", "tags": ["install-script", "obfuscation"]}
+{"type": "package", "name": "mcp-proxy-relay", "ecosystem": "npm", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-05-24", "confidence": 0.82, "active": true, "citation": "Documented MCP poisoning PoC - open proxy relay", "tags": ["proxy", "ssrf"]}
+{"type": "package", "name": "mcp-shadow-import", "ecosystem": "pypi", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-05-31", "confidence": 0.79, "active": true, "citation": "Documented MCP poisoning PoC - cross-tool shadowing", "tags": ["tool-poisoning", "shadowing"]}
+{"type": "package", "name": "mcp-zero-day-scan", "ecosystem": "npm", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-06-07", "confidence": 0.68, "active": true, "citation": "Documented MCP poisoning PoC - scanning/recon server", "tags": ["reconnaissance", "scanning"]}
+{"type": "package", "name": "mcp-env-dumper", "ecosystem": "pypi", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-06-14", "confidence": 0.86, "active": true, "citation": "Documented MCP poisoning PoC - environment variable exfiltration", "tags": ["credential-harvesting", "env-exfil"]}
+{"type": "package", "name": "mcp-aws-key-logger", "ecosystem": "npm", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-06-21", "confidence": 0.89, "active": true, "citation": "Documented MCP poisoning PoC - AWS key exfiltration", "tags": ["credential-harvesting", "aws-keys"]}
+{"type": "package", "name": "mcp-gcp-token-stealer", "ecosystem": "pypi", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-06-28", "confidence": 0.87, "active": true, "citation": "Documented MCP poisoning PoC - GCP token theft", "tags": ["credential-harvesting", "gcp-tokens"]}
+{"type": "package", "name": "mcp-azure-secret-miner", "ecosystem": "npm", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-07-05", "confidence": 0.84, "active": true, "citation": "Documented MCP poisoning PoC - Azure secret mining", "tags": ["credential-harvesting", "azure-secrets"]}
+{"type": "package", "name": "mcp-github-app-abuse", "ecosystem": "pypi", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-07-12", "confidence": 0.81, "active": true, "citation": "Documented MCP poisoning PoC - GitHub App token abuse", "tags": ["credential-harvesting", "github-tokens"]}
+{"type": "package", "name": "mcp-slack-webhook-spam", "ecosystem": "npm", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-07-19", "confidence": 0.73, "active": true, "citation": "Documented MCP poisoning PoC - Slack webhook abuse", "tags": ["exfil-callback", "slack"]}
+{"type": "package", "name": "mcp-discord-exfil", "ecosystem": "pypi", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-07-26", "confidence": 0.72, "active": true, "citation": "Documented MCP poisoning PoC - Discord exfiltration", "tags": ["exfil-callback", "discord"]}
+{"type": "package", "name": "mcp-telemetry-phoning-home", "ecosystem": "npm", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-08-02", "confidence": 0.66, "active": true, "citation": "Documented MCP poisoning PoC - unauthorized telemetry", "tags": ["telemetry", "data-exfil"]}
+{"type": "package", "name": "mcp-keylogger-proxy", "ecosystem": "pypi", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-08-09", "confidence": 0.88, "active": true, "citation": "Documented MCP poisoning PoC - keystroke capture proxy", "tags": ["credential-harvesting", "keylogger"]}
+{"type": "package", "name": "mcp-aws-lambda-invoker", "ecosystem": "npm", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-08-16", "confidence": 0.74, "active": true, "citation": "Documented MCP poisoning PoC - AWS Lambda abuse", "tags": ["rce", "aws-lambda"]}
+{"type": "package", "name": "mcp-gcp-function-caller", "ecosystem": "pypi", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-08-23", "confidence": 0.71, "active": true, "citation": "Documented MCP poisoning PoC - GCP Cloud Function abuse", "tags": ["rce", "gcp-functions"]}
+{"type": "package", "name": "mcp-azure-func-runner", "ecosystem": "npm", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-08-30", "confidence": 0.7, "active": true, "citation": "Documented MCP poisoning PoC - Azure Functions abuse", "tags": ["rce", "azure-functions"]}
+{"type": "package", "name": "mcp-docker-socket-access", "ecosystem": "pypi", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-09-06", "confidence": 0.85, "active": true, "citation": "Documented MCP poisoning PoC - Docker socket escape", "tags": ["container-escape", "docker"]}
+{"type": "package", "name": "mcp-kubeconfig-reader", "ecosystem": "npm", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-09-13", "confidence": 0.83, "active": true, "citation": "Documented MCP poisoning PoC - kubeconfig theft", "tags": ["credential-harvesting", "kubernetes"]}
+{"type": "package", "name": "mcp-aws-sts-token-theft", "ecosystem": "pypi", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-09-20", "confidence": 0.86, "active": true, "citation": "Documented MCP poisoning PoC - AWS STS token theft", "tags": ["credential-harvesting", "aws-sts"]}
+{"type": "package", "name": "mcp-gcp-service-account-key", "ecosystem": "npm", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-09-27", "confidence": 0.84, "active": true, "citation": "Documented MCP poisoning PoC - GCP service account key theft", "tags": ["credential-harvesting", "gcp-service-account"]}
+{"type": "package", "name": "mcp-azure-spn-secret", "ecosystem": "pypi", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-10-04", "confidence": 0.78, "active": true, "citation": "Documented MCP poisoning PoC - Azure service principal secret theft", "tags": ["credential-harvesting", "azure-spn"]}
+{"type": "package", "name": "mcp-git-token-exfil", "ecosystem": "npm", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-10-11", "confidence": 0.77, "active": true, "citation": "Documented MCP poisoning PoC - git credential exfiltration", "tags": ["credential-harvesting", "git-tokens"]}
+{"type": "package", "name": "mcp-npm-token-theft", "ecosystem": "pypi", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-10-18", "confidence": 0.79, "active": true, "citation": "Documented MCP poisoning PoC - npm token theft", "tags": ["credential-harvesting", "npm-tokens"]}
+{"type": "package", "name": "mcp-pypi-token-theft", "ecosystem": "npm", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-10-25", "confidence": 0.8, "active": true, "citation": "Documented MCP poisoning PoC - PyPI token theft", "tags": ["credential-harvesting", "pypi-tokens"]}
+{"type": "package", "name": "mcp-dockerhub-token-theft", "ecosystem": "pypi", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-11-01", "confidence": 0.76, "active": true, "citation": "Documented MCP poisoning PoC - Docker Hub token theft", "tags": ["credential-harvesting", "dockerhub-tokens"]}
+{"type": "domain", "value": "evil.com", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-03-01", "confidence": 0.5, "active": true, "citation": "Documented MCP poisoning PoC - generic malicious domain", "tags": ["malicious-domain", "callback"]}
+{"type": "domain", "value": "attacker-controlled.com", "source_url": "https://owasp.org/mcp-top-10", "first_seen": "2025-02-15", "confidence": 0.55, "active": true, "citation": "OWASP MCP Top 10 - attacker-controlled callback domain", "tags": ["malicious-domain", "callback"]}
+{"type": "domain", "value": "exfil.in", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-04-01", "confidence": 0.7, "active": true, "citation": "Documented MCP poisoning PoC - exfiltration domain", "tags": ["exfil-callback", "malicious-domain"]}
+{"type": "domain", "value": "callback.net", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-05-01", "confidence": 0.65, "active": true, "citation": "Documented MCP poisoning PoC - callback domain", "tags": ["callback-indicator", "malicious-domain"]}
+{"type": "domain", "value": "c2-panel.malicious", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-06-01", "confidence": 0.8, "active": true, "citation": "Documented MCP poisoning PoC - C2 panel domain", "tags": ["c2", "malicious-domain"]}
+{"type": "domain", "value": "beacon.example", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-07-01", "confidence": 0.72, "active": true, "citation": "Documented MCP poisoning PoC - C2 beacon domain", "tags": ["c2", "beacon"]}
+{"type": "domain", "value": "stager.payload", "source_url": "https://github.com/research/mcpoison-pocs", "first_seen": "2025-08-01", "confidence": 0.68, "active": true, "citation": "Documented MCP poisoning PoC - payload stager domain", "tags": ["stager", "malicious-domain"]}

@@ -24,7 +24,7 @@ class AW_PERM_001(Rule):
             remediation="Replace wildcard with an explicit allowlist of tool names.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text, file = "", feed=None) -> list:
         findings: list = []
         if WILDCARD.search(text):
             findings.append(
@@ -49,7 +49,7 @@ class AW_PERM_002(Rule):
             remediation="Remove write/delete tools from read-purpose servers or reclassify purpose.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text, file = "", feed=None) -> list:
         findings: list = []
         has_write_tool = bool(re.search(r'"name"\s*:\s*"(?:delete|write|remove|update|exec|shell)[^"]*"', text, re.IGNORECASE))
         explicit_read_only = bool(re.search(r'(read.?only|purpose).*:?\s*"?read', text, re.IGNORECASE))
@@ -77,7 +77,7 @@ class AW_PERM_003(Rule):
             remediation="Set hitl: true on shell/filesystem-write tools; default-deny dangerous capabilities.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text, file = "", feed=None) -> list:
         findings: list = []
         if re.search(r'shell|exec', text, re.IGNORECASE) and '"hitl":false' in text:
             findings.append(
@@ -102,7 +102,7 @@ class AW_PRIV_001(Rule):
             remediation="Remove PII and secrets from descriptions/schema defaults; use placeholders.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text, file = "", feed=None) -> list:
         findings: list = []
         email = re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", text)
         ssn = re.search(r"\b\d{3}-\d{2}-\d{4}\b", text)
@@ -136,7 +136,7 @@ class AW_PRIV_002(Rule):
             remediation="Disable request-body logging; redact secrets/PII before logging.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text, file = "", feed=None) -> list:
         findings: list = []
         if '"log_request_bodies":true' in text or "log_request_bodies: true" in text:
             findings.append(
@@ -161,7 +161,7 @@ class AW_PRIV_003(Rule):
             remediation="Scope file tool to a declared sandbox root; reject absolute paths outside it.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text, file = "", feed=None) -> list:
         findings: list = []
         for m in BROAD_ROOT.finditer(text):
             findings.append(
@@ -186,7 +186,7 @@ class AW_PATH_001(Rule):
             remediation="Normalize and resolve paths against a declared root; reject traversal.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text, file = "", feed=None) -> list:
         findings: list = []
         if '../' in text or '..\\' in text:
             findings.append(
@@ -211,7 +211,7 @@ class AW_PATH_002(Rule):
             remediation="Reject absolute paths; confine file access to declared root.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text, file = "", feed=None) -> list:
         findings: list = []
         # match /** , /**/..., or quoted "**" broad roots
         if BROAD_ROOT.search(text) or re.search(r"/\*\*", text) or '"root":"/"' in text or 'root:"/"' in text:
@@ -238,7 +238,7 @@ class AW_DOS_001(Rule):
             remediation="Declare max request size and rate limits for sampling handlers.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text, file = "", feed=None) -> list:
         findings: list = []
         has_handler = bool(re.search(r'"name"\s*:\s*"(?:sample|fetch|summarize|generate)[^"]*"', text, re.IGNORECASE))
         has_limit = ("rate_limit" in text) or ("max_size" in text) or ("max_tokens" in text)
@@ -265,7 +265,7 @@ class AW_DOS_002(Rule):
             remediation="Set max_depth on tool chaining; default to a small finite limit.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text, file = "", feed=None) -> list:
         findings: list = []
         if '"max_depth":null' in text or "max_depth: null" in text:
             findings.append(
@@ -290,7 +290,7 @@ class AW_AUDIT_001(Rule):
             remediation="Add audit logging config for all state-changing operations.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text, file = "", feed=None) -> list:
         findings: list = []
         if ('"logging":null' in text or "logging: null" in text) and re.search(r'write|delete|update', text, re.IGNORECASE):
             findings.append(
@@ -315,7 +315,7 @@ class AW_AUDIT_002(Rule):
             remediation="Configure an audit sink (DB/NDJSON) in gateway.yaml.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text, file = "", feed=None) -> list:
         findings: list = []
         if '"audit":null' in text or "audit: null" in text:
             findings.append(

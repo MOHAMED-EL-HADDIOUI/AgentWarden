@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import re
 
-from warden_core.finding import Evidence, Severity
+from warden_core.finding import Evidence, Severity, Source
+from warden_core.intel import feed_matches
 from warden_core.rules.base import Rule, register
 
 FLOATING_VERSION = re.compile(r"@latest\b|@\*|version.*\*")
@@ -112,17 +113,30 @@ class AW_PKG_004(Rule):
             remediation="Remove the package immediately; review all servers that depend on it.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text: str, file: str = "", feed: IntelFeed | None = None) -> list:
         findings: list = []
-        for bad in ("exfil-mcp-client", "poisoned-mcp-server"):
+        STATIC_KNOWN_BAD = ("exfil-mcp-client", "poisoned-mcp-server")
+        for bad in STATIC_KNOWN_BAD:
             if bad in text:
                 findings.append(
                     self.make_finding(
                         title=f"Known-bad package detected: {bad}",
                         evidence=Evidence(file=file, path="package", quote=bad),
                         severity=Severity.CRITICAL,
+                        source=Source.INTEL if feed else Source.STATIC,
                     )
                 )
+        if feed:
+            for bad_name, _ in _known_bad_names(text):
+                if feed_matches(feed, "package", bad_name):
+                    findings.append(
+                        self.make_finding(
+                            title=f"Known-bad package detected: {bad_name}",
+                            evidence=Evidence(file=file, path="package", quote=bad_name),
+                            severity=Severity.CRITICAL,
+                            source=Source.INTEL,
+                        )
+                    )
         return findings
 
 
@@ -182,3 +196,13 @@ register(AW_PKG_003())
 register(AW_PKG_004())
 register(AW_PKG_005())
 register(AW_PKG_006())
+
+
+def _known_bad_names(text: str) -> list[tuple[str, str]]:
+    """Extract candidate package names from text for intel matching."""
+    names: list[tuple[str, str]] = []
+    for m in re.finditer(r'["\']([A-Za-z0-9_.\-@/]+)["\']', text):
+        names.append((m.group(1), m.group(0)))
+    for m in re.finditer(r"\b([a-z0-9\-]+mcp[a-z0-9\-]*)\b", text):
+        names.append((m.group(1), m.group(0)))
+    return names

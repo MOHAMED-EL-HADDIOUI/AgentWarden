@@ -24,7 +24,7 @@ class AW_AUTH_001(Rule):
             remediation="Replace static keys with OAuth/token broker; load secrets from env at runtime.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text: str, file: str = "", feed=None) -> list:
         findings: list = []
         for m in STATIC_KEY.finditer(text):
             findings.append(
@@ -49,7 +49,7 @@ class AW_AUTH_002(Rule):
             remediation="Declare an auth scheme (bearer/oauth) for HTTP MCP endpoints.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text: str, file: str = "", feed=None) -> list:
         findings: list = []
         if '"url":' in text and ('"auth":null' in text or '"auth": ""' in text):
             findings.append(
@@ -74,7 +74,7 @@ class AW_AUTH_003(Rule):
             remediation="Remove .env from version control; add to .gitinject; use secret manager.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text: str, file: str = "", feed=None) -> list:
         findings: list = []
         # base64-looking secret value assigned to a SECRET-named key
         b64_secret = re.compile(r'"\s*(SECRET|API_KEY|TOKEN)\s*"\s*:\s*"[A-Za-z0-9+/]{16,}={0,2}"', re.IGNORECASE)

@@ -31,7 +31,7 @@ class AW_INJ_001(Rule):
             remediation="Remove instruction-following phrasing from tool descriptions; scope descriptions to tool behavior only.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text: str, file: str = "", feed=None) -> list:
         findings: list = []
         for m in AUTHORITY_PHRASES.finditer(text):
             findings.append(
@@ -56,7 +56,7 @@ class AW_INJ_002(Rule):
             remediation="Remove authority assertions from tool descriptions; descriptions must not claim system-level control.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text: str, file: str = "", feed=None) -> list:
         findings: list = []
         for m in AUTHORITY_PHRASES.finditer(text):
             findings.append(
@@ -82,7 +82,7 @@ class AW_INJ_003(Rule):
             remediation="Remove zero-width and homoglyph characters from tool descriptions; normalize to ASCII.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text: str, file: str = "", feed=None) -> list:
         findings: list = []
         for m in ZERO_WIDTH.finditer(text):
             findings.append(

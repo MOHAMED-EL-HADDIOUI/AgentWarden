@@ -1,43 +1,87 @@
-# AgentWarden
+# AgentWarden Quickstart — 5 minutes
 
-Security and policy platform for the MCP (Model Context Protocol) and AI-agent ecosystem.
+> **Goal:** Scan a project for MCP security issues and get a SARIF-ready report.
 
-**Scanner** + **GitHub Action** + **policy engine** + **runtime gateway** that audits MCP servers and agent configurations against the OWASP MCP Top 10, pins tool definitions against rug-pull attacks, and enforces per-tool runtime policy with human-in-the-loop approval and an immutable audit trail.
+## Prerequisites
 
-## Quickstart (5 minutes)
+- Python 3.12+
+- Docker (optional, for the full API stack)
+
+## 1. Install
 
 ```bash
-# 1. Clone
 git clone https://github.com/wardensecurity/agentwarden.git
 cd agentwarden
-
-# 2. Start the dev stack (PostgreSQL, Redis, ClickHouse, OPA, API)
-docker compose up -d
-
-# 3. Install the CLI
+pip install -e packages/warden-core
 pip install -e packages/warden-cli
-
-# 4. Scan a project
-warden scan ./my-mcp-project
 ```
 
-## What it does
+## 2. Scan
 
-- `warden scan` — static analysis of MCP configs, agent configs, and server packages against the OWASP MCP Top 10.
-- `warden redteam` — probes MCP servers with a curated attack suite.
-- `warden gateway run` — HTTP proxy + STDIO sidecar with allowlists, egress control, HITL approvals, audit log.
-- GitHub Action `wardensecurity/warden-scan@v0` — PR checks, SARIF upload, PR comments, rug-pull pinning.
+```bash
+# Scan a local project's MCP configs
+warden scan ./my-mcp-project
 
-See `docs/` for architecture, threat model, rule catalog, and quickstart guides.
+# JSON output
+warden scan ./my-mcp-project --format json
 
-## Repository layout
+# SARIF output (for GitHub code scanning)
+warden scan ./my-mcp-project --format sarif --out warden.sarif
 
-See the build prompt §6 — monorepo with `packages/` (Python: warden-core, warden-cli, warden-gateway, warden-api, warden-action), `apps/web/` (Next.js dashboard), `policies/` (Rego packs), `attacks/` (red-team suite), `fixtures/`, `intel/`, `prompts/`, `docs/`, `scripts/`.
+# Consume the threat-intel feed
+warden scan ./my-mcp-project --intel-path intel/seed.jsonl
 
-## Contributing
+# Scan package references against registries + intel
+warden packages exfil-mcp-client@1.0.0 --intel-path intel/seed.jsonl --offline
+```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: see [SECURITY.md](SECURITY.md).
+`warden scan` exits `1` when findings ≥ `fail_on` (default: HIGH), so it fails CI on real issues.
 
-## License
+## 3. Red-team (CI-safe)
 
-Apache-2.0. See [LICENSE](LICENSE).
+```bash
+warden redteam --fixtures
+```
+
+Probes the 30-attack suite against fixture servers and fails CI if detection rate < 90%.
+
+## 4. Policy (OPA)
+
+```bash
+warden policy evaluate ./my-mcp-project --pack policies/packs/owasp-mcp-top10
+```
+
+Returns `allow` / `deny` / `require_approval` with reasons.
+
+## 5. Run the full stack (Docker)
+
+```bash
+docker compose up -d
+```
+
+This starts PostgreSQL, Redis, ClickHouse, OPA, the FastAPI API, the Next.js dashboard, and a demo gateway.
+
+Then:
+
+```bash
+warden-api          # API on :8000
+warden-gateway run --config packages/warden-gateway/config/gateway.yaml.example
+```
+
+## What you get
+
+- **Scanner:** 26 rules across all 10 OWASP MCP Top 10 categories, table/json/sarif output
+- **Policy engine:** Rego pack `owasp-mcp-top10@v1.0.0` + `warden policy test`
+- **Red-team:** 30 attacks, 100% detection on fixtures (≥90% CI gate)
+- **Threat intel:** 50+ cited indicators (MCPoison CVE-2025-54136 + documented PoCs)
+- **Gateway:** HTTP proxy + STDIO sidecar, default-deny, egress allowlist, HITL approvals, hash-chained audit
+
+## CI example
+
+```yaml
+- run: warden scan . --format sarif --out warden.sarif
+- uses: github/codeql-action/upload-sarif@v3
+  with: sarif_file: warden.sarif
+```
+
+Read the full build prompt: `agentwarden-build-prompt.md`. Docs: `docs/`.

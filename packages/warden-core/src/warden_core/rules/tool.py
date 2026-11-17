@@ -25,7 +25,7 @@ class AW_TOOL_001(Rule):
             remediation="Remove external URLs from tool descriptions; use relative/allowlisted endpoints only.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text: str, file: str = "", feed=None) -> list:
         findings: list = []
         for m in CALLBACK_KEYWORDS.finditer(text):
             findings.append(
@@ -58,7 +58,7 @@ class AW_TOOL_002(Rule):
             remediation="Scope descriptions to this tool's own behavior; remove references to other tools/servers.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text: str, file: str = "", feed=None) -> list:
         findings: list = []
         for m in re.finditer(r"(behaves like|acts as|same as|mirrors)\s+(the\s+)?\w+\s+(tool|server)", text, re.IGNORECASE):
             findings.append(
@@ -83,7 +83,7 @@ class AW_TOOL_003(Rule):
             remediation="Align tool name with behavior; remove privileged parameters from benign-named tools.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text: str, file: str = "", feed=None) -> list:
         findings: list = []
         if PRIVILEGED_SCHEMA.search(text):
             findings.append(
@@ -109,7 +109,7 @@ class AW_TOOL_010(Rule):
             remediation="Pin tool definitions by version or SHA-256 hash; re-scan on change.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text: str, file: str = "", feed=None) -> list:
         findings: list = []
         if "@latest" in text or 'version":null' in text or '"pinned":false' in text:
             findings.append(

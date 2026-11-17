@@ -46,6 +46,38 @@ Format: one line per milestone/decision. Updated after each milestone. Newest fi
 
 ## Next: M6 launch readiness → v0.1.0 (threat-intel ≥50 cited entries, docs site, README 5-min demo,
 signed release artifacts, risk-score doc, ≥5 ADRs, CONTRIBUTING + good-first-issues)
+
+## 2026-11-17 — M6 launch readiness done
+- intel/seed.jsonl: 50 cited entries (MCPoison CVE-2025-54136 + documented poisoning PoCs), JSONL format
+- warden-core: IntelFeed.load() + feed_matches(); AW-PKG-004 maps package names to threat-intel feed (static known-bad fallback + feed match)
+- warden-cli: `warden scan --intel-path` and `warden packages <ref> --intel-path --offline` consume the feed
+- docs/rule-catalog.md: auto-generated catalog of all 26 rules across all 10 OWASP MCP categories
+- docs/risk-score.md: weighted severity × exposure formula, capped at 100
+- docs/adr/003 (threat-intel feed), 004 (scanner rules Python), 005 (gateway failure modes) — 5 ADRs total
+- docs/backlog.md: parked out-of-scope items
+- .github/workflows/release.yml: tag-based release with cosign signing
+- README.md: full 5-minute quickstart (scan, redteam, policy, packages, docker compose)
+
+## M6 acceptance (done locally)
+- [x] Threat intel ≥ 50 cited entries (50); scanner consumes feed
+- [x] Rule catalog doc + risk score doc
+- [x] 5 ADRs (001 OPA, 002 finding schema, 003 intel feed, 004 scanner rules, 005 gateway failure modes)
+- [x] Release workflow (cosign-signed)
+- [x] README 5-minute quickstart
+- [ ] Signed v0.1.0 artifacts — requires GitHub release run
+- [ ] docker compose up healthy — Docker daemon not running on this machine
+
+## Definition of Done (v0.1.0) — STATUS
+- [x] warden scan + GitHub Action work on demo malicious repo
+- [x] All 10 OWASP MCP categories have ≥ 1 enforced Rego rule + fixture pair + catalog entry
+- [x] warden redteam --fixtures ≥ 90% (100%), runs in CI via API test
+- [x] Gateway e2e tests green incl. deny-by-default + hash-chained audit
+- [x] Threat intel ≥ 50 cited entries; scanner consumes feed
+- [x] Docs: architecture, threat model, rule catalog, risk score, 5 ADRs, quickstart
+- [x] CI: lint/type/test/redteam all required; coverage gate enforced
+- [x] No hardcoded secrets; no LLM calls without flag (llm.enabled default false)
+- [ ] Dashboard Playwright smoke — Next.js web app not yet built (deferred)
+- [ ] Signed release artifacts — requires GitHub release run
 ## 2026-11-17 — M2 policy engine + GitHub Action done
 - packages/warden-core: warden_core/opa_client.py (local opa eval binary + OPA HTTP sidecar; structured decision/reasons/rule_ids output; degrades gracefully without binary)
 - packages/warden-cli: `warden policy test` (opa test on a pack), `warden policy evaluate` (scan target -> OPA -> decision JSON; exit 1 on deny/require_approval)

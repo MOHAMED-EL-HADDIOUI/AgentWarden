@@ -23,18 +23,19 @@ def main(ctx: click.Context, config: str) -> None:
 @click.argument("target", type=click.Path(exists=True))
 @click.option("--format", "fmt", type=click.Choice(["table", "json", "sarif"]), default="table")
 @click.option("--offline", is_flag=True, default=False, help="Use only cached/local signals")
+@click.option("--intel-path", type=click.Path(exists=True), default=None, help="Path to threat-intel JSONL feed")
 @click.option(
     "--fail-on",
     type=click.Choice(["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO", "off"]),
     default=None,
     help="Severity threshold for exit code 1 (default: config scan.fail_on, HIGH)",
 )
-def scan(target: str, fmt: str, offline: bool, fail_on: str | None) -> None:
+def scan(target: str, fmt: str, offline: bool, intel_path: str | None, fail_on: str | None) -> None:
     """Scan a directory or config file for MCP security issues."""
     from warden_core import scanner
 
     cfg = click.get_current_context().obj  # type: ignore[attr-defined]
-    findings = scanner.scan(target, offline=offline, config=cfg)
+    findings = scanner.scan(target, offline=offline, config=cfg, intel_path=intel_path)
     threshold_name = fail_on or cfg.scan.fail_on
     threshold = Severity[threshold_name] if threshold_name != "off" else None
 
@@ -165,6 +166,37 @@ def policy_evaluate(target: str, pack: str) -> None:
 
 
 main.add_command(redteam)
+
+
+@main.command("packages")
+@click.argument("package", nargs=-1, required=True)
+@click.option("--format", "fmt", type=click.Choice(["table", "json", "sarif"]), default="table")
+@click.option("--offline", is_flag=True, default=False, help="Use only cached/local signals")
+@click.option("--intel-path", type=click.Path(exists=True), default=None, help="Path to threat-intel JSONL feed")
+def scan_packages_cmd(package: tuple[str, ...], fmt: str, offline: bool, intel_path: str | None) -> None:
+    """Scan package references against registries + threat-intel."""
+    from warden_core import scanner
+
+    cfg = click.get_current_context().obj  # type: ignore[attr-defined]
+    findings = scanner.scan_packages(list(package), offline=offline, config=cfg, intel_path=intel_path)
+
+    if fmt == "json":
+        import json
+
+        click.echo(json.dumps([f.model_dump() for f in findings], indent=2, default=str))
+    elif fmt == "sarif":
+        click.echo(_sarif(findings))
+    else:
+        _table(findings)
+
+    threshold_name = cfg.scan.fail_on
+    threshold = Severity[threshold_name] if threshold_name != "off" else None
+    if threshold is not None:
+        blocking = [f for f in findings if f.severity.value in _levels_at_or_above(threshold)]
+        if blocking:
+            click.echo(f"\n{len(blocking)} finding(s) at or above {threshold_name}", err=True)
+            sys.exit(1)
+    sys.exit(0)
 
 
 # lazy import to avoid circular import

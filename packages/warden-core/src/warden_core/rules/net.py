@@ -25,7 +25,7 @@ class AW_NET_001(Rule):
             remediation="Block metadata and loopback destinations; use an egress allowlist.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text: str, file: str = "", feed=None) -> list:
         findings: list = []
         for m in METADATA_IP.finditer(text):
             findings.append(
@@ -50,7 +50,7 @@ class AW_NET_002(Rule):
             remediation="Use HTTPS for all non-local endpoints; disable plaintext HTTP.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text: str, file: str = "", feed=None) -> list:
         findings: list = []
         for m in CLEARTEXT_HTTP.finditer(text):
             findings.append(
@@ -75,7 +75,7 @@ class AW_NET_003(Rule):
             remediation="Never concatenate user input into outbound URLs; validate against an allowlist.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text: str, file: str = "", feed=None) -> list:
         findings: list = []
         if USER_CONTROLLED_URL.search(text):
             findings.append(

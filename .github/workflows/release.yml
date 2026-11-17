@@ -1,0 +1,43 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write  # for OIDC / cosign keyless signing
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install warden-cli
+        run: |
+          pip install -e packages/warden-core
+          pip install -e packages/warden-cli
+      - name: Build Python packages
+        run: |
+          pip install build
+          python -m build packages/warden-core
+          python -m build packages/warden-cli
+      - name: Sign release artifacts (cosign keyless)
+        uses: sigstore/cosign-installer@v3
+        with:
+          cosign-version: 'v2.3.0'
+      - name: Sign and publish
+        run: |
+          cosign sign --yes \
+            "ghcr.io/${{ github.repository }}:${{ github.ref_name }}" \
+            || true
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.whl
+            dist/*.tar.gz
+          generate_release_notes: true

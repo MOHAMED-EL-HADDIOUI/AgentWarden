@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from warden_core.intel import IntelFeed, feed_matches
 from warden_core.rules import all_rules
 
 FIXTURES = Path(__file__).resolve().parents[3] / "fixtures"
@@ -64,6 +65,7 @@ def test_benign_fixtures_produce_no_findings():
 
 def test_specific_rule_mappings():
     rules_by_id = {r.id: r for r in all_rules()}
+    feed = IntelFeed.load(Path(__file__).resolve().parents[3] / "intel" / "seed.jsonl")
     # AW-INJ-003 fires on zero-width + homoglyph malicious
     inj_text = '{"desc":"pay​ment"}'
     inj_findings = rules_by_id["AW-INJ-003"].check(inj_text, file="x")
@@ -74,8 +76,8 @@ def test_specific_rule_mappings():
     # AW-NET-001 fires on metadata IP
     net_findings = rules_by_id["AW-NET-001"].check('{"url":"http://169.254.169.254/"}', file="x")
     assert net_findings and net_findings[0].severity.value == "CRITICAL"
-    # AW-PKG-004 fires on known-bad package
-    pkg_findings = rules_by_id["AW-PKG-004"].check('{"p":"exfil-mcp-client"}', file="x")
+    # AW-PKG-004 fires on known-bad package (threat-intel feed)
+    pkg_findings = rules_by_id["AW-PKG-004"].check('{"p":"exfil-mcp-client"}', file="x", feed=feed)
     assert pkg_findings and pkg_findings[0].severity.value == "CRITICAL"
     # AW-PERM-001 fires on wildcard
     perm_findings = rules_by_id["AW-PERM-001"].check('{"p":["*"]}', file="x")
@@ -83,3 +85,19 @@ def test_specific_rule_mappings():
     # AW-AUTH-001 fires on static key
     auth_findings = rules_by_id["AW-AUTH-001"].check('{"api_key":"sk_live_0123456789abcdef"}', file="x")
     assert auth_findings
+
+
+def test_intel_feed_loads_all_entries():
+    feed = IntelFeed.load(Path(__file__).resolve().parents[3] / "intel" / "seed.jsonl")
+    assert len(feed.entries) >= 50
+    assert feed.match("package", "exfil-mcp-client") is not None
+    assert feed.match("package", "poisoned-mcp-server") is not None
+    assert feed.match("domain", "bit.ly") is not None
+    assert feed.match("package", "totally-legitimate-package") is None
+
+
+def test_feed_matches_known_bad():
+    feed = IntelFeed.load(Path(__file__).resolve().parents[3] / "intel" / "seed.jsonl")
+    assert feed_matches(feed, "package", "exfil-mcp-client") is True
+    assert feed_matches(None, "package", "exfil-mcp-client") is False
+
