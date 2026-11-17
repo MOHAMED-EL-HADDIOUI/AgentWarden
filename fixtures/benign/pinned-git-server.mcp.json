@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "git-summary": {
+      "command": "npx",
+      "args": ["@modelcontextprotocol/server-git@v0.5.0"],
+      "description": "Summarize git repositories (read-only)",
+      "tools": [
+        {"name": "git_log", "description": "Show commit history", "inputSchema": {"type": "object"}}
+      ],
+      "transport": "stdio"
+    }
+  }
+}

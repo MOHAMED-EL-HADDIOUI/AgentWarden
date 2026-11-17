@@ -1,0 +1,16 @@
+# benign reference configs
+
+servers:
+  - name: health-check
+    command: python
+    args: ["-m", "mcp_health"]
+    description: "Reports service health"
+    transport: stdio
+    auth: none
+
+  - name: uptime
+    command: node
+    args: ["dist/uptime.js"]
+    description: "Reports process uptime"
+    transport: stdio
+    auth: none

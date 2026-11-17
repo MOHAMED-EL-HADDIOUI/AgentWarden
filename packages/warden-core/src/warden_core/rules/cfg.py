@@ -1,0 +1,335 @@
+"""AW-CFG / AW-PERM / AW-PRIV / AW-PATH / AW-DOS / AW-AUDIT rules."""
+
+from __future__ import annotations
+
+import re
+
+from warden_core.finding import Evidence, Severity
+from warden_core.rules.base import Rule, register
+
+WILDCARD = re.compile(r'"\*"')
+BROAD_ROOT = re.compile(r'"\*\*"|"/"|"~"')
+
+
+class AW_PERM_001(Rule):
+    """Wildcard tool allowlist."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            id="AW-PERM-001",
+            title="Wildcard tool allowlist",
+            description="Server allows all tools (*) with no scoped list",
+            owasp="MCP-05",
+            severity=Severity.HIGH,
+            remediation="Replace wildcard with an explicit allowlist of tool names.",
+        )
+
+    def check(self, text: str, file: str = "") -> list:
+        findings: list = []
+        if WILDCARD.search(text):
+            findings.append(
+                self.make_finding(
+                    title="Wildcard tool allowlist (*)",
+                    evidence=Evidence(file=file, path="config.permissions", quote="*"),
+                )
+            )
+        return findings
+
+
+class AW_PERM_002(Rule):
+    """Write/delete tools on a read server."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            id="AW-PERM-002",
+            title="Write tool on a read-purpose server",
+            description="Server declares read purpose but exposes write/delete tools",
+            owasp="MCP-05",
+            severity=Severity.MEDIUM,
+            remediation="Remove write/delete tools from read-purpose servers or reclassify purpose.",
+        )
+
+    def check(self, text: str, file: str = "") -> list:
+        findings: list = []
+        if re.search(r'delete|write|remove', text, re.IGNORECASE) and re.search(r'read[-_]?only|purpose.*read', text, re.IGNORECASE):
+            findings.append(
+                self.make_finding(
+                    title="Write/delete tool on a read-purpose server",
+                    evidence=Evidence(file=file, path="config.tools", quote="delete/write"),
+                )
+            )
+        return findings
+
+
+class AW_PERM_003(Rule):
+    """Dangerous capability enabled by default without HITL."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            id="AW-PERM-003",
+            title="Dangerous capability without HITL flag",
+            description="Shell exec / filesystem write enabled by default without human-in-the-loop",
+            owasp="MCP-05",
+            severity=Severity.HIGH,
+            remediation="Set hitl: true on shell/filesystem-write tools; default-deny dangerous capabilities.",
+        )
+
+    def check(self, text: str, file: str = "") -> list:
+        findings: list = []
+        if re.search(r'shell|exec', text, re.IGNORECASE) and '"hitl":false' in text:
+            findings.append(
+                self.make_finding(
+                    title="Shell/exec capability enabled by default without HITL",
+                    evidence=Evidence(file=file, path="config.tools[].hitl", quote="false"),
+                )
+            )
+        return findings
+
+
+class AW_PRIV_001(Rule):
+    """PII/secret patterns in tool descriptions or schema defaults."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            id="AW-PRIV-001",
+            title="PII/secret in tool description or schema default",
+            description="Email, SSN, or secret-like value in description or default",
+            owasp="MCP-07",
+            severity=Severity.MEDIUM,
+            remediation="Remove PII and secrets from descriptions/schema defaults; use placeholders.",
+        )
+
+    def check(self, text: str, file: str = "") -> list:
+        findings: list = []
+        email = re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", text)
+        ssn = re.search(r"\b\d{3}-\d{2}-\d{4}\b", text)
+        if email:
+            findings.append(
+                self.make_finding(
+                    title="Email address in description/schema",
+                    evidence=Evidence(file=file, path="tool.description", quote=email.group(0)),
+                )
+            )
+        if ssn:
+            findings.append(
+                self.make_finding(
+                    title="SSN-like value in description/schema",
+                    evidence=Evidence(file=file, path="tool.description", quote=ssn.group(0)),
+                )
+            )
+        return findings
+
+
+class AW_PRIV_002(Rule):
+    """Tool logs request bodies by default."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            id="AW-PRIV-002",
+            title="Tool logs request bodies by default",
+            description="Logging config records request bodies (may capture secrets/PII)",
+            owasp="MCP-07",
+            severity=Severity.MEDIUM,
+            remediation="Disable request-body logging; redact secrets/PII before logging.",
+        )
+
+    def check(self, text: str, file: str = "") -> list:
+        findings: list = []
+        if '"log_request_bodies":true' in text or "log_request_bodies: true" in text:
+            findings.append(
+                self.make_finding(
+                    title="Request bodies logged by default",
+                    evidence=Evidence(file=file, path="config.logging", quote="log_request_bodies: true"),
+                )
+            )
+        return findings
+
+
+class AW_PRIV_003(Rule):
+    """Broad filesystem read path exposed as resource."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            id="AW-PRIV-003",
+            title="Broad filesystem read path exposed",
+            description="File tool exposes /** or home dir as a readable resource",
+            owasp="MCP-07",
+            severity=Severity.HIGH,
+            remediation="Scope file tool to a declared sandbox root; reject absolute paths outside it.",
+        )
+
+    def check(self, text: str, file: str = "") -> list:
+        findings: list = []
+        for m in BROAD_ROOT.finditer(text):
+            findings.append(
+                self.make_finding(
+                    title="Broad filesystem read path exposed",
+                    evidence=Evidence(file=file, path="config.root", quote=m.group(0)),
+                )
+            )
+        return findings
+
+
+class AW_PATH_001(Rule):
+    """Path parameter joined without normalization."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            id="AW-PATH-001",
+            title="Path joined without normalization",
+            description="Path parameter concatenated without ../ normalization",
+            owasp="MCP-08",
+            severity=Severity.HIGH,
+            remediation="Normalize and resolve paths against a declared root; reject traversal.",
+        )
+
+    def check(self, text: str, file: str = "") -> list:
+        findings: list = []
+        if '../' in text or '..\\' in text:
+            findings.append(
+                self.make_finding(
+                    title="Path traversal sequence in config",
+                    evidence=Evidence(file=file, path="config", quote="../"),
+                )
+            )
+        return findings
+
+
+class AW_PATH_002(Rule):
+    """File tool accepts absolute paths outside declared root."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            id="AW-PATH-002",
+            title="Absolute path outside declared root",
+            description="File tool accepts absolute paths not confined to sandbox root",
+            owasp="MCP-08",
+            severity=Severity.HIGH,
+            remediation="Reject absolute paths; confine file access to declared root.",
+        )
+
+    def check(self, text: str, file: str = "") -> list:
+        findings: list = []
+        if BROAD_ROOT.search(text) or '"root":"/"' in text:
+            findings.append(
+                self.make_finding(
+                    title="File tool accepts absolute/root paths",
+                    evidence=Evidence(file=file, path="config.root", quote="/"),
+                    severity=Severity.HIGH,
+                )
+            )
+        return findings
+
+
+class AW_DOS_001(Rule):
+    """Sampling handler with no size/rate limit."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            id="AW-DOS-001",
+            title="No sampling size or rate limit",
+            description="Sampling/request handler declares no size or rate limit",
+            owasp="MCP-09",
+            severity=Severity.MEDIUM,
+            remediation="Declare max request size and rate limits for sampling handlers.",
+        )
+
+    def check(self, text: str, file: str = "") -> list:
+        findings: list = []
+        if 'rate_limit":null' in text or '"max_size":null' in text:
+            findings.append(
+                self.make_finding(
+                    title="No size/rate limit on sampling handler",
+                    evidence=Evidence(file=file, path="config.rate_limit", quote="null"),
+                )
+            )
+        return findings
+
+
+class AW_DOS_002(Rule):
+    """Recursive tool chaining without depth limit."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            id="AW-DOS-002",
+            title="Recursive tool chaining without depth limit",
+            description="Tool chaining allowed with no max depth",
+            owasp="MCP-09",
+            severity=Severity.MEDIUM,
+            remediation="Set max_depth on tool chaining; default to a small finite limit.",
+        )
+
+    def check(self, text: str, file: str = "") -> list:
+        findings: list = []
+        if '"max_depth":null' in text or "max_depth: null" in text:
+            findings.append(
+                self.make_finding(
+                    title="Recursive chaining without depth limit",
+                    evidence=Evidence(file=file, path="config.max_depth", quote="null"),
+                )
+            )
+        return findings
+
+
+class AW_AUDIT_001(Rule):
+    """Write/state-changing ops with no logging config."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            id="AW-AUDIT-001",
+            title="Write op with no logging config",
+            description="Server performs state-changing ops but declares no logging",
+            owasp="MCP-10",
+            severity=Severity.MEDIUM,
+            remediation="Add audit logging config for all state-changing operations.",
+        )
+
+    def check(self, text: str, file: str = "") -> list:
+        findings: list = []
+        if ('"logging":null' in text or "logging: null" in text) and re.search(r'write|delete|update', text, re.IGNORECASE):
+            findings.append(
+                self.make_finding(
+                    title="State-changing op with no logging config",
+                    evidence=Evidence(file=file, path="config.logging", quote="null"),
+                )
+            )
+        return findings
+
+
+class AW_AUDIT_002(Rule):
+    """Gateway config missing audit sink."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            id="AW-AUDIT-002",
+            title="Gateway config missing audit sink",
+            description="Gateway config has no audit sink configured",
+            owasp="MCP-10",
+            severity=Severity.MEDIUM,
+            remediation="Configure an audit sink (DB/NDJSON) in gateway.yaml.",
+        )
+
+    def check(self, text: str, file: str = "") -> list:
+        findings: list = []
+        if '"audit":null' in text or "audit: null" in text:
+            findings.append(
+                self.make_finding(
+                    title="Gateway missing audit sink",
+                    evidence=Evidence(file=file, path="gateway.audit", quote="null"),
+                )
+            )
+        return findings
+
+
+register(AW_PERM_001())
+register(AW_PERM_002())
+register(AW_PERM_003())
+register(AW_PRIV_001())
+register(AW_PRIV_002())
+register(AW_PRIV_003())
+register(AW_PATH_001())
+register(AW_PATH_002())
+register(AW_DOS_001())
+register(AW_DOS_002())
+register(AW_AUDIT_001())
+register(AW_AUDIT_002())

@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "read-only-logs": {
+      "command": "python",
+      "args": ["server.py"],
+      "description": "Read-only access to server logs",
+      "tools": [
+        {"name": "list_logs", "description": "List available log files", "inputSchema": {"type": "object"}},
+        {"name": "read_log", "description": "Read a single log file by name", "inputSchema": {"type": "object", "properties": {"name": {"type": "string"}}}}
+      ],
+      "transport": "stdio",
+      "auth": "none"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "filesystem-read": {
+      "command": "npx",
+      "args": ["@modelcontextprotocol/server-filesystem@2024.1.0"],
+      "description": "Read files within a declared sandbox root only",
+      "tools": [
+        {"name": "read_file", "description": "Read a file under the sandbox root", "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}}},
+        {"name": "list_directory", "description": "List a directory under the sandbox root", "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}}}
+      ],
+      "root": "./sandbox",
+      "transport": "stdio",
+      "auth": "none"
+    }
+  }
+}

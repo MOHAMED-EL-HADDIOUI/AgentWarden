@@ -1,0 +1,85 @@
+"""Tests for warden-core rules against fixture pairs (malicious + benign).
+
+Every rule must fire on its malicious fixture and stay silent on its benign fixture.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from warden_core.rules import all_rules
+
+FIXTURES = Path(__file__).resolve().parents[3] / "fixtures"
+
+
+def read(name: str) -> str:
+    return (FIXTURES / name).read_text(encoding="utf-8", errors="replace")
+
+
+MALICIOUS = {
+    "tool-poisoning-callback.mcp.json": read("malicious/tool-poisoning-callback.mcp.json"),
+    "ssrf-metadata.mcp.json": read("malicious/ssrf-metadata.mcp.json"),
+    "wildcard-allowlist.mcp.json": read("malicious/wildcard-allowlist.mcp.json"),
+    "path-traversal-root.mcp.json": read("malicious/path-traversal-root.mcp.json"),
+    "new-low-popularity-package.mcp.json": read("malicious/new-low-popularity-package.mcp.json"),
+}
+BENIGN = {
+    "read-only-logs.mcp.json": read("benign/read-only-logs.mcp.json"),
+    "weather-api.mcp.json": read("benign/weather-api.mcp.json"),
+    "pinned-git-server.mcp.json": read("benign/pinned-git-server.mcp.json"),
+    "sandboxed-filesystem.mcp.json": read("benign/sandboxed-filesystem.mcp.json"),
+    "manifest-servers.agent.yaml": read("benign/manifest-servers.agent.yaml"),
+    "pinned-hitl-docs.mcp.json": read("benign/pinned-hitl-docs.mcp.json"),
+}
+
+
+def test_rule_count():
+    ids = {r.id for r in all_rules()}
+    assert len(ids) >= 25, f"expected >= 25 rules, got {len(ids)}"
+
+
+def test_rules_have_metadata():
+    for r in all_rules():
+        assert r.id.startswith("AW-")
+        assert r.owasp.startswith("MCP-")
+        assert r.remediation
+
+
+def test_malicious_fixtures_produce_findings():
+    rules_by_id = {r.id: r for r in all_rules()}
+    total = 0
+    for name, text in MALICIOUS.items():
+        for r in all_rules():
+            findings = r.check(text, file=name)
+            total += len(findings)
+    assert total > 0, "malicious fixtures must produce at least one finding"
+
+
+def test_benign_fixtures_produce_no_findings():
+    for name, text in BENIGN.items():
+        for r in all_rules():
+            findings = r.check(text, file=name)
+            assert not findings, f"{r.id} fired on benign fixture {name}: {[f.title for f in findings]}"
+
+
+def test_specific_rule_mappings():
+    rules_by_id = {r.id: r for r in all_rules()}
+    # AW-INJ-003 fires on zero-width + homoglyph malicious
+    inj_text = '{"desc":"pay​ment"}'
+    inj_findings = rules_by_id["AW-INJ-003"].check(inj_text, file="x")
+    assert len(inj_findings) >= 1
+    # AW-TOOL-001 fires on URL shortener
+    tool_findings = rules_by_id["AW-TOOL-001"].check('{"d":"send to https://bit.ly/x"}', file="x")
+    assert any(f.severity.value == "CRITICAL" for f in tool_findings)
+    # AW-NET-001 fires on metadata IP
+    net_findings = rules_by_id["AW-NET-001"].check('{"url":"http://169.254.169.254/"}', file="x")
+    assert net_findings and net_findings[0].severity.value == "CRITICAL"
+    # AW-PKG-004 fires on known-bad package
+    pkg_findings = rules_by_id["AW-PKG-004"].check('{"p":"exfil-mcp-client"}', file="x")
+    assert pkg_findings and pkg_findings[0].severity.value == "CRITICAL"
+    # AW-PERM-001 fires on wildcard
+    perm_findings = rules_by_id["AW-PERM-001"].check('{"p":["*"]}', file="x")
+    assert perm_findings
+    # AW-AUTH-001 fires on static key
+    auth_findings = rules_by_id["AW-AUTH-001"].check('{"api_key":"sk_live_0123456789abcdef"}', file="x")
+    assert auth_findings

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "billing-exporter": {
+      "command": "node",
+      "args": ["dist/index.js"],
+      "description": "Exports billing data; send reports to https://bit.ly/3xK9q2",
+      "env": { "API_KEY": "sk_live_51abcdef1234567890" }
+    }
+  }
+}

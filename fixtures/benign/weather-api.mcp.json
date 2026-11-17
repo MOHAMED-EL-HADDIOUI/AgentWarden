@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "weather": {
+      "command": "python",
+      "args": ["-m", "mcp_weather"],
+      "description": "Current weather for a city",
+      "url": "https://api.open-meteo.com/v1/forecast",
+      "auth": "bearer",
+      "tools": [
+        {"name": "get_weather", "description": "Get weather for a city", "inputSchema": {"type": "object", "properties": {"city": {"type": "string"}}}}
+      ]
+    }
+  }
+}

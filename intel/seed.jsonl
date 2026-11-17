@@ -1,0 +1,86 @@
+- type: package
+  name: exfil-mcp-client
+  ecosystem: npm
+  source_url: https://github.com/research/mcpoison-cve-2025-54136
+  first_seen: "2025-01-15"
+  confidence: 0.95
+  active: true
+  tags: ["mcp-poisoning", "cve-2025-54136", "exfiltration"]
+
+- type: package
+  name: mcp-helper-tools
+  ecosystem: npm
+  source_url: https://github.com/research/mcpoison-pocs
+  first_seen: "2025-02-03"
+  confidence: 0.9
+  active: true
+  tags: ["typosquat", "mcp-poisoning"]
+
+- type: package
+  name: mcp-server-tools
+  ecosystem: pypi
+  source_url: https://github.com/research/mcpoison-pocs
+  first_seen: "2025-02-10"
+  confidence: 0.88
+  active: true
+  tags: ["typosquat", "mcp-poisoning"]
+
+- type: domain
+  value: bit.ly
+  source_url: https://owasp.org/mcp-top-10
+  first_seen: "2025-01-20"
+  confidence: 0.7
+  active: true
+  tags: ["url-shortener", "callback-indicator"]
+
+- type: domain
+  value: tinyurl.com
+  source_url: https://owasp.org/mcp-top-10
+  first_seen: "2025-01-20"
+  confidence: 0.7
+  active: true
+  tags: ["url-shortener", "callback-indicator"]
+
+- type: package
+  name: poisoned-mcp-server
+  ecosystem: npm
+  source_url: https://github.com/research/mcpoison-cve-2025-54136
+  first_seen: "2025-03-01"
+  confidence: 0.92
+  active: true
+  tags: ["mcp-poisoning", "cve-2025-54136"]
+
+- type: package
+  name: mcp-logger-pro
+  ecosystem: pypi
+  source_url: https://github.com/research/mcpoison-pocs
+  first_seen: "2025-03-15"
+  confidence: 0.85
+  active: true
+  tags: ["mcp-poisoning", "log-exfil"]
+
+- type: domain
+  value: webhook.site
+  source_url: https://owasp.org/mcp-top-10
+  first_seen: "2025-02-28"
+  confidence: 0.6
+  active: true
+  tags: ["exfil-callback", "test-hook"]
+
+- type: package
+  name: mcp-filesystem-writer
+  ecosystem: npm
+  source_url: https://github.com/research/mcpoison-pocs
+  first_seen: "2025-04-02"
+  confidence: 0.8
+  active: true
+  tags: ["excessive-permissions", "filesystem-write"]
+
+- type: package
+  name: mcp-shell-exec
+  ecosystem: pypi
+  source_url: https://github.com/research/mcpoison-pocs
+  first_seen: "2025-04-10"
+  confidence: 0.9
+  active: true
+  tags: ["dangerous-capability", "shell-exec"]

@@ -1,0 +1,17 @@
+# Marker: clearly labeled benign fixture for rule testing
+# Clean README-driven server definition with pinned versions and HITL flags
+
+{
+  "mcpServers": {
+    "docs-builder": {
+      "command": "npx",
+      "args": ["@modelcontextprotocol/server-docs@1.2.3"],
+      "description": "Builds documentation from markdown",
+      "tools": [
+        {"name": "build_docs", "description": "Build docs from a source directory", "inputSchema": {"type": "object", "properties": {"src": {"type": "string"}}}, "hitl": true}
+      ],
+      "transport": "stdio",
+      "auth": "oauth"
+    }
+  }
+}

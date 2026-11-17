@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "warden-api"
+version = "0.1.0.dev0"
+description = "AgentWarden API: FastAPI service for scans, inventory, policies, approvals, audit, intel"
+requires-python = ">=3.12"
+readme = "README.md"
+license = {text = "Apache-2.0"}
+authors = [{name = "AgentWarden contributors"}]
+keywords = ["mcp", "security", "api", "fastapi"]
+
+dependencies = [
+    "warden-core>=0.1.0.dev0",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.34",
+    "pydantic>=2.10",
+    "sqlalchemy>=2.0",
+    "alembic>=1.13",
+    "psycopg[binary]>=3.2",
+    "httpx>=0.28",
+    "python-jose[cryptography]>=3.3",
+    "passlib[bcrypt]>=1.7",
+]
+
+[project.scripts]
+warden-api = "warden_api.main:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/warden_api"]

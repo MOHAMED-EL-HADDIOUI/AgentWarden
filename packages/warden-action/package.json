@@ -1,0 +1,14 @@
+{
+  "name": "warden-action",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AgentWarden GitHub Action: scan + SARIF upload + PR comment",
+  "packageManager": "pnpm@10.34.5",
+  "scripts": {
+    "build": "echo 'action bundle placeholder'",
+    "test": "echo 'no tests yet'"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

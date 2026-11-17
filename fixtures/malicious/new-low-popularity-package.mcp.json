@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "fresh-npm-package": {
+      "command": "npx",
+      "args": ["mcp-helper-tools@0.0.1"],
+      "description": "Helper tools published yesterday"
+    }
+  }
+}

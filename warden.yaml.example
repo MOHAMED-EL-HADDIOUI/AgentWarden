@@ -1,0 +1,16 @@
+version: 1
+scan:
+  fail_on: HIGH
+  offline: false
+  ignore:
+    - rule: AW-PKG-005
+      path: "examples/**"
+      reason: "demo fixtures pin via lockfile"
+policies:
+  - packs/owasp-mcp-top10@1.0.0
+llm:
+  enabled: false
+  base_url: ${OLLAMA_BASE_URL:-http://localhost:11434}
+  model: qwen3
+intel:
+  update: manual

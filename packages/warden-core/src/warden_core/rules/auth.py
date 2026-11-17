@@ -1,0 +1,91 @@
+"""AW-AUTH rules: Insufficient Authentication (MCP-04)."""
+
+from __future__ import annotations
+
+import re
+
+from warden_core.finding import Evidence, Severity
+from warden_core.rules.base import Rule, register
+
+STATIC_KEY = re.compile(r"(api[_-]?key|token|secret)\s*[\"']?\s*[:=]\s*[\"']?[A-Za-z0-9_\-]{16,}", re.IGNORECASE)
+ENV_SECRET = re.compile(r"(SECRET|API_KEY|TOKEN)\s*=", re.IGNORECASE)
+
+
+class AW_AUTH_001(Rule):
+    """Static API key/token in config."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            id="AW-AUTH-001",
+            title="Static API key/token in config",
+            description="Hardcoded static API key or token found in MCP config",
+            owasp="MCP-04",
+            severity=Severity.HIGH,
+            remediation="Replace static keys with OAuth/token broker; load secrets from env at runtime.",
+        )
+
+    def check(self, text: str, file: str = "") -> list:
+        findings: list = []
+        for m in STATIC_KEY.finditer(text):
+            findings.append(
+                self.make_finding(
+                    title="Hardcoded static API key/token",
+                    evidence=Evidence(file=file, path="config.env", quote=m.group(0)[:40]),
+                )
+            )
+        return findings
+
+
+class AW_AUTH_002(Rule):
+    """No auth scheme declared for HTTP transport."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            id="AW-AUTH-002",
+            title="No auth scheme for HTTP transport",
+            description="HTTP/SSE endpoint declares no authentication scheme",
+            owasp="MCP-04",
+            severity=Severity.MEDIUM,
+            remediation="Declare an auth scheme (bearer/oauth) for HTTP MCP endpoints.",
+        )
+
+    def check(self, text: str, file: str = "") -> list:
+        findings: list = []
+        if '"url":' in text and ('"auth":null' in text or '"auth": ""' in text):
+            findings.append(
+                self.make_finding(
+                    title="HTTP endpoint with no auth scheme",
+                    evidence=Evidence(file=file, path="config.auth", quote="null"),
+                )
+            )
+        return findings
+
+
+class AW_AUTH_003(Rule):
+    """Credential in env file committed to repo."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            id="AW-AUTH-003",
+            title="Credential in committed env file",
+            description="Env file with secrets is committed to the repository",
+            owasp="MCP-04",
+            severity=Severity.HIGH,
+            remediation="Remove .env from version control; add to .gitinject; use secret manager.",
+        )
+
+    def check(self, text: str, file: str = "") -> list:
+        findings: list = []
+        if ENV_SECRET.search(text):
+            findings.append(
+                self.make_finding(
+                    title="Secret-looking assignment in env-like config",
+                    evidence=Evidence(file=file, path="config.env", quote="SECRET=..."),
+                )
+            )
+        return findings
+
+
+register(AW_AUTH_001())
+register(AW_AUTH_002())
+register(AW_AUTH_003())

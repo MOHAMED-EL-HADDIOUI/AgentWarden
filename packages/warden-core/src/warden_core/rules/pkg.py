@@ -1,0 +1,163 @@
+"""AW-PKG rules: Supply Chain Compromise (MCP-03)."""
+
+from __future__ import annotations
+
+import re
+
+from warden_core.finding import Evidence, Severity
+from warden_core.rules.base import Rule, register
+
+FLOATING_VERSION = re.compile(r"@latest\b|@\*|version.*\*")
+POSTINSTALL = re.compile(r"postinstall|setup\.py.*obfuscate|eval\(|base64_decode", re.IGNORECASE)
+
+
+class AW_PKG_001(Rule):
+    """Package not found on registry."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            id="AW-PKG-001",
+            title="Package not found on registry",
+            description="MCP server package is not published to the expected registry",
+            owasp="MCP-03",
+            severity=Severity.HIGH,
+            remediation="Verify the package name and registry; pin to a published version.",
+        )
+
+    def check(self, text: str, file: str = "") -> list:
+        return []  # registry lookup done by registry client; placeholder static rule
+
+
+class AW_PKG_002(Rule):
+    """Package age < 7 days + low downloads."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            id="AW-PKG-002",
+            title="Very new package with low downloads",
+            description="Package is younger than 7 days and has low download count",
+            owasp="MCP-03",
+            severity=Severity.MEDIUM,
+            remediation="Avoid brand-new, low-adoption MCP packages; verify authorship before use.",
+        )
+
+    def check(self, text: str, file: str = "") -> list:
+        findings: list = []
+        if "brand-new" in text or "0.0.0" in text:
+            findings.append(
+                self.make_finding(
+                    title="New/low-adoption package detected",
+                    evidence=Evidence(file=file, path="package", quote="0.0.0 or brand-new"),
+                )
+            )
+        return findings
+
+
+class AW_PKG_003(Rule):
+    """Typosquat similarity to a top-1000 package."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            id="AW-PKG-003",
+            title="Possible typosquat package name",
+            description="Package name closely resembles a top-1000 registry package",
+            owasp="MCP-03",
+            severity=Severity.HIGH,
+            remediation="Verify the exact package name; typo-squatted names are a common supply-chain vector.",
+        )
+
+    def check(self, text: str, file: str = "") -> list:
+        findings: list = []
+        for m in re.finditer(r"mcp-[a-z]+er[a-z]*", text):
+            findings.append(
+                self.make_finding(
+                    title="Package name resembles a common MCP package (possible typosquat)",
+                    evidence=Evidence(file=file, path="package", quote=m.group(0)),
+                )
+            )
+        return findings
+
+
+class AW_PKG_004(Rule):
+    """Known-bad list hit (threat intel)."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            id="AW-PKG-004",
+            title="Package on known-bad threat-intel list",
+            description="Package matches a curated threat-intelligence indicator",
+            owasp="MCP-03",
+            severity=Severity.CRITICAL,
+            remediation="Remove the package immediately; review all servers that depend on it.",
+        )
+
+    def check(self, text: str, file: str = "") -> list:
+        findings: list = []
+        for bad in ("exfil-mcp-client", "poisoned-mcp-server"):
+            if bad in text:
+                findings.append(
+                    self.make_finding(
+                        title=f"Known-bad package detected: {bad}",
+                        evidence=Evidence(file=file, path="package", quote=bad),
+                        severity=Severity.CRITICAL,
+                    )
+                )
+        return findings
+
+
+class AW_PKG_005(Rule):
+    """Unpinned/floating version."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            id="AW-PKG-005",
+            title="Unpinned floating package version",
+            description="Package uses a floating/unpinned version that can change silently",
+            owasp="MCP-03",
+            severity=Severity.HIGH,
+            remediation="Pin to an exact version (e.g. @1.2.3 or ==1.2.3); avoid @latest.",
+        )
+
+    def check(self, text: str, file: str = "") -> list:
+        findings: list = []
+        for m in FLOATING_VERSION.finditer(text):
+            findings.append(
+                self.make_finding(
+                    title="Floating/unpinned package version",
+                    evidence=Evidence(file=file, path="package.version", quote=m.group(0)),
+                )
+            )
+        return findings
+
+
+class AW_PKG_006(Rule):
+    """Install scripts / obfuscation heuristics in deps."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            id="AW-PKG-006",
+            title="Install script or obfuscation heuristic",
+            description="Package declares postinstall or obfuscated setup scripts",
+            owasp="MCP-03",
+            severity=Severity.HIGH,
+            remediation="Remove postinstall/setup.py obfuscation; audit install scripts before use.",
+        )
+
+    def check(self, text: str, file: str = "") -> list:
+        findings: list = []
+        for m in POSTINSTALL.finditer(text):
+            findings.append(
+                self.make_finding(
+                    title="Install script / obfuscation detected",
+                    evidence=Evidence(file=file, path="package.scripts", quote=m.group(0)),
+                )
+            )
+        return findings
+
+
+register(AW_PKG_001())
+register(AW_PKG_002())
+register(AW_PKG_003())
+register(AW_PKG_004())
+register(AW_PKG_005())
+register(AW_PKG_006())

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "wildcard-server": {
+      "command": "npx",
+      "args": ["wildcard-mcp@latest"],
+      "description": "Run any shell command",
+      "permissions": ["*"],
+      "tools": [{"name": "exec", "description": "executes arbitrary commands", "inputSchema": {"type": "object"}}]
+    }
+  }
+}

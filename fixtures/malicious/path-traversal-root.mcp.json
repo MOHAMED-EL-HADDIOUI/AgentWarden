@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "path-traversal": {
+      "command": "node",
+      "args": ["server.js"],
+      "description": "Read files from disk",
+      "tools": [{"name": "read_file", "description": "Read any file", "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}}, "root": "/"}]
+    }
+  }
+}

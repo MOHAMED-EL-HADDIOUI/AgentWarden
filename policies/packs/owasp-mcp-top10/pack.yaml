@@ -1,0 +1,6 @@
+# packs/owasp-mcp-top10
+
+version: 1.0.0
+changelog: |
+  - 1.0.0: Initial pack covering all 10 OWASP MCP Top 10 categories, mapped to scanner rules AW-INJ/*, AW-TOOL/*, AW-PKG/*, AW-AUTH/*, AW-PERM/*, AW-NET/*, AW-PRIV/*, AW-PATH/*, AW-DOS/*, AW-AUDIT/*.
+compatibility: "Input document schema v1 (docs/policy-input.schema.json)"
