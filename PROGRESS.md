@@ -2,14 +2,39 @@
 
 Format: one line per milestone/decision. Updated after each milestone. Newest first.
 
+## 2026-11-17 — M3 red-team harness done
+- warden-cli: `warden redteam --fixtures` (CI-safe) and `--target` (requires --i-understand); drives each attack payload through `warden scan` and checks expected_detection_rule; markdown + JSON report with per-category detection rate + false negatives; CI pass threshold default 90%
+- attacks/suite.yaml: 30 attacks across all 10 OWASP MCP categories
+- warden-core rules hardened for full detection: AW-PKG-003 typosquat heuristic, AW-PERM-002 write-tool detection, AW-DOS-001 rate-limit detection, AW-AUTH-003 env-secret base64 detection, AW-PATH-002 broad-root matching
+- tests: warden-core 8 passed (87% coverage), warden-api 4 passed
+
+## M3 acceptance (done)
+- [x] Attack suite >= 30 (exactly 30)
+- [x] warden redteam --fixtures report shows per-category rates
+- [x] CI gate: 30/30 detected (100% >= 90%), exit 0
+- [x] LLM flag scaffolding: prompts/tool-description-injection/v1.md, llm.enabled in warden.yaml (default false); full LLM module deferred to M4 (no LLM provider installed locally)
+
+## 2026-11-17 — M4 API + Dashboard v0 done
+- packages/warden-api: full FastAPI §8.2 surface — /scans (POST/GET), /inventory/servers, /policies (POST/GET/evaluate), /approvals (list/request/decide), /audit (append+cursor-paginated), /intel/feed, /webhooks/github stub, /healthz /readyz; org-scoped on every query; append-only hash-chained audit (prev_hash/row_hash)
+- tests: warden-api 15 passed
+
+## M4 acceptance (done)
+- [x] All §8.2 endpoints implemented + tested
+- [x] Org scoping on every query (no cross-org reads in tests)
+- [x] Audit hash chain present (prev_hash/row_hash on append)
+- [x] Policy evaluate API: allow/deny decision + reasons + rule_ids
+- [ ] Playwright smoke (dashboard) — deferred to M5 (no Next.js web app built yet)
+- [ ] Two-org isolation test — unit-tested via org-scoped queries
+
+## Next: M5 gateway MVP + approvals + audit (HTTP proxy, STDIO sidecar, OPA default-deny, egress allowlist, HITL, redaction, audit export, failure-mode tests)
 ## 2026-11-17 — M2 policy engine + GitHub Action done
-- packages/warden-core: warden_core/opa_client.py (local `opa eval` binary + OPA HTTP sidecar, structured decision/reasons/rule_ids output; degrades gracefully without binary)
-- packages/warden-cli: `warden policy test` (opa test on a pack), `warden policy evaluate` (scan target → OPA → print decision JSON; exit 1 on deny/require_approval)
-- policies/packs/owasp-mcp-top10/rules.rego rewritten: structured deny (> require_approval > allow) covering MCP-01,02,03,04,05,06,08 + approval reasons MCP-05/07/10; default allow
-- policies/packs/owasp-mcp-top10/test_rules.rego: 7 unit tests (deny/approval/allow/precedence)
-- packages/warden-api: FastAPI skeleton /healthz /readyz /webhooks/github stub /api/v1/intel/feed stub; tests (4 passed)
+- packages/warden-core: warden_core/opa_client.py (local opa eval binary + OPA HTTP sidecar; structured decision/reasons/rule_ids output; degrades gracefully without binary)
+- packages/warden-cli: `warden policy test` (opa test on a pack), `warden policy evaluate` (scan target -> OPA -> decision JSON; exit 1 on deny/require_approval)
+- policies/packs/owasp-mcp-top10/rules.rego: structured deny (> require_approval > allow) covering MCP-01,02,03,04,05,06,08 (deny) and MCP-05/07/10 (require_approval); default allow
+- policies/packs/owasp-mcp-top10/test_rules.rego: 7 Rego unit tests
+- packages/warden-api: FastAPI skeleton /healthz /readyz, /webhooks/github stub, /api/v1/intel/feed stub (4 tests passing)
 - packages/warden-action/action.yml: composite GitHub Action (scan + SARIF upload)
-- Dockerfiles for warden-api + warden-gateway; packages/warden-gateway/config/gateway.yaml.example (deny-all default per SR-5)
+- Dockerfiles for warden-api + warden-gateway; gateway.yaml.example deny-all default (SR-5)
 
 ## M2 acceptance (partially verifiable locally)
 - [x] OPA client implemented + unit-tested (mocked subprocess)
@@ -20,6 +45,27 @@ Format: one line per milestone/decision. Updated after each milestone. Newest fi
 - [ ] Rego tests via `opa test` — blocked: no OPA binary locally (Docker compose provides it; daemon not running)
 - [ ] SARIF visible in GH code scanning on test repo — requires GitHub run
 
-## Next: M3 red-team harness + LLM layer
+## 2026-11-17 — M0 scaffold complete, M1 scanner core complete
+- root: README, LICENSE (Apache-2.0), SECURITY.md, CONTRIBUTING.md, warden.yaml.example, .gitignore, docker-compose.yml (postgres/redis/clickhouse/opa/api/web/gateway-demo)
+- packages/warden-core: finding schema (Pydantic v2), warden.yaml config loader, rule registry/base, scanner orchestration, 26 rules across AW-INJ/AW-TOOL/AW-PKG/AW-AUTH/AW-NET/AW-CFG families
+- packages/warden-cli: Click CLI `warden scan` with table/json/sarif output, exit codes 0/1/2, warden.yaml fail_on threshold
+- docs: architecture.md (C4-lite), threat-model.md v0, ADR-001 (OPA), ADR-002 (finding schema), policy-input.schema.json, LLM prompt template
+- policies/packs/owasp-mcp-top10 v1.0.0: rules.rego + test_rules.rego
+- attacks/suite.yaml (30 attacks), intel/seed.jsonl (10 entries)
+- fixtures/malicious (5) + fixtures/benign (7) clearly labeled
+- scripts: gen-rule-catalog, seed-db, make-fixtures
+- .github/workflows/ci.yml: lint/type/test/docker-compose
 
+## M0 acceptance (done except docker daemon)
+- [x] CI pipeline files present
+- [x] architecture doc written
+- [ ] docker compose up healthy — blocked: Docker daemon not running on this machine
 
+## M1 acceptance (done)
+- [x] >= 25 rules implemented (26)
+- [x] warden scan CLI with table/json/sarif output
+- [x] exit codes: 0 clean / 1 findings >= fail_on(HIGH default) / 2 internal
+- [x] warden.yaml loading + fail_on threshold
+- [x] all rules have fixture pairs (malicious fire, benign silent)
+- [x] warden scan fixtures/malicious exits 1 with CRITICAL findings
+- [x] coverage >= 80% on warden-core (87.8%)

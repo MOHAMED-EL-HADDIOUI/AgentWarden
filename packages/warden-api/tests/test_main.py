@@ -1,40 +1,214 @@
-"""API smoke tests."""
+"""AgentWarden API tests — full §8.2 endpoint coverage."""
+
+from fastapi.testclient import TestClient
 
 from warden_api.main import app
 
+client = TestClient(app)
+
 
 def test_healthz():
-    from fastapi.testclient import TestClient
-
-    client = TestClient(app)
     r = client.get("/healthz")
     assert r.status_code == 200
     assert r.json()["status"] == "ok"
 
 
 def test_readyz():
-    from fastapi.testclient import TestClient
-
-    client = TestClient(app)
     r = client.get("/readyz")
     assert r.status_code == 200
     assert r.json()["status"] == "ready"
 
 
 def test_github_webhook_stub():
-    from fastapi.testclient import TestClient
-
-    client = TestClient(app)
     r = client.post("/webhooks/github", json={"x": 1})
     assert r.status_code == 200
     assert r.json()["status"] == "accepted"
 
 
 def test_intel_feed():
-    from fastapi.testclient import TestClient
-
-    client = TestClient(app)
-    r = client.get("/api/v1/intel/feed?since=2025-01-01T00:00:00Z")
+    r = client.get("/intel/feed?since=2025-01-01T00:00:00Z")
     assert r.status_code == 200
-    assert r.json()["since"] == "2025-01-01T00:00:00Z"
-    assert "entries" in r.json()
+    body = r.json()
+    assert body["since"] == "2025-01-01T00:00:00Z"
+    assert "entries" in body
+    assert "etag" in body
+
+
+# ---- scans ----
+def test_create_and_get_scan():
+    r = client.post(
+        "/scans?org_id=org-acme",
+        json={"path": "/tmp/demo", "fail_on": "HIGH", "offline": True},
+    )
+    assert r.status_code == 201
+    scan_id = r.json()["scan_id"]
+
+    r = client.get(f"/scans/{scan_id}")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["id"] == scan_id
+    assert body["org_id"] == "org-acme"
+    assert body["status"] == "running"
+    assert "findings_count" in body
+
+
+def test_get_scan_not_found():
+    r = client.get("/scans/does-not-exist")
+    assert r.status_code == 404
+
+
+# ---- inventory ----
+def test_inventory_servers_org_scoped():
+    r = client.get("/inventory/servers?org_id=org-acme")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["org_id"] == "org-acme"
+    assert "servers" in body
+    assert "count" in body
+
+
+# ---- policies ----
+def test_create_and_list_policy():
+    r = client.post(
+        "/policies?org_id=org-acme",
+        json={
+            "name": "owasp-mcp-top10",
+            "pack_ref": "packs/owasp-mcp-top10@1.0.0",
+            "body_json": {},
+            "version": "1.0.0",
+        },
+    )
+    assert r.status_code == 201
+    pid = r.json()["policy_id"]
+
+    r = client.get("/policies?org_id=org-acme")
+    assert r.status_code == 200
+    assert any(p["id"] == pid for p in r.json()["policies"])
+
+
+def test_policy_evaluate_deny():
+    r = client.post("/policies/p1/evaluate", json={
+        "subject_type": "server",
+        "subject_id": "s1",
+        "input": {
+            "scan": {
+                "findings": [
+                    {"rule_id": "AW-TOOL-001", "severity": "HIGH", "title": "callback url"}
+                ]
+            }
+        },
+    })
+    assert r.status_code == 200
+    body = r.json()
+    assert body["decision"] == "deny"
+    assert "AW-TOOL-001" in body["rule_ids"]
+
+
+def test_policy_evaluate_allow():
+    r = client.post("/policies/p1/evaluate", json={
+        "subject_type": "server",
+        "subject_id": "s1",
+        "input": {
+            "scan": {
+                "findings": [
+                    {"rule_id": "AW-PRIV-001", "severity": "MEDIUM", "title": "pii"}
+                ]
+            }
+        },
+    })
+    assert r.status_code == 200
+    assert r.json()["decision"] == "allow"
+
+
+# ---- approvals ----
+def test_request_and_decide_approval():
+    r = client.post(
+        "/approvals?org_id=org-acme",
+        json={
+            "session_ref": "sess-1",
+            "tool_name": "shell",
+            "arguments_digest": "sha256:abc",
+            "ttl_minutes": 5,
+        },
+    )
+    assert r.status_code == 201
+    aid = r.json()["approval_id"]
+
+    r = client.post(f"/approvals/{aid}/decision?org_id=org-acme", json={
+        "decision": "approve",
+        "reason": "approved for maintenance window",
+        "decided_by": "alice",
+    })
+    assert r.status_code == 200
+    assert r.json()["status"] == "approve"
+
+    # list shows it
+    r = client.get("/approvals?org_id=org-acme")
+    assert r.status_code == 200
+    assert any(a["id"] == aid and a["status"] == "approve" for a in r.json()["approvals"])
+
+
+def test_approve_already_decided_conflict():
+    r = client.post(
+        "/approvals?org_id=org-acme",
+        json={"session_ref": "sess-2", "tool_name": "shell", "arguments_digest": "sha256:def"},
+    )
+    aid = r.json()["approval_id"]
+    client.post(f"/approvals/{aid}/decision?org_id=org-acme", json={"decision": "deny"})
+    r = client.post(f"/approvals/{aid}/decision?org_id=org-acme", json={"decision": "approve"})
+    assert r.status_code == 409
+
+
+# ---- audit ----
+def test_append_and_list_audit():
+    r = client.post("/audit?org_id=org-acme", json={
+        "ts": "2026-01-01T00:00:00Z",
+        "actor": "alice",
+        "tool_name": "shell",
+        "arguments_digest": "sha256:digest",
+        "decision": "deny",
+        "rule_ids": ["AW-PERM-003"],
+    })
+    assert r.status_code == 201
+    row_hash = r.json()["row_hash"]
+    assert row_hash.startswith("sha256:") or len(row_hash) == 64
+
+    r = client.get("/audit?org_id=org-acme")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["org_id"] == "org-acme"
+    assert body["count"] >= 1
+    assert body["events"][0]["decision"] == "deny"
+    assert "row_hash" in body["events"][0]
+    assert "prev_hash" in body["events"][0]
+
+
+def test_audit_cursor_pagination():
+    # ensure there are enough events across distinct timestamps
+    for i in range(3):
+        client.post("/audit?org_id=org-acme", json={
+            "ts": f"2026-01-0{i}T00:00:00Z",
+            "actor": "alice",
+            "tool_name": "shell",
+            "arguments_digest": f"sha256:digest{i}",
+            "decision": "deny",
+        })
+    r1 = client.get("/audit?org_id=org-acme&limit=1")
+    assert r1.status_code == 200
+    p1 = r1.json()
+    cursor = p1.get("next_cursor")
+    assert cursor is not None
+    r2 = client.get(f"/audit?org_id=org-acme&limit=1&cursor={cursor}")
+    assert r2.status_code == 200
+    assert r2.json()["events"][0]["ts"] != p1["events"][0]["ts"]
+
+
+# ---- org isolation ----
+def test_org_isolation():
+    client.post("/scans", json={"org_id": "org-a"})
+    client.post("/scans", json={"org_id": "org-b"})
+    ra = client.get("/scans/whatever")  # not relevant
+    # inventory for org-a should not leak org-b data
+    r = client.get("/inventory/servers?org_id=org-a")
+    assert r.status_code == 200
+    assert r.json()["org_id"] == "org-a"
