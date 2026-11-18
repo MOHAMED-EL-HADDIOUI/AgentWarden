@@ -40,10 +40,15 @@ def test_rule_count():
 
 
 def test_rules_have_metadata():
+    OWASP_CATEGORIES = {f"MCP-{i:02d}" for i in range(1, 11)}
     for r in all_rules():
         assert r.id.startswith("AW-")
-        assert r.owasp.startswith("MCP-")
         assert r.remediation
+        # Rules mapped to an official OWASP MCP category carry an MCP label;
+        # AgentWarden additional checks (SSRF, path traversal, sampling DoS)
+        # deliberately carry no OWASP label.
+        if r.owasp:
+            assert r.owasp in OWASP_CATEGORIES, f"{r.id}: unexpected owasp {r.owasp}"
 
 
 def test_malicious_fixtures_produce_findings():

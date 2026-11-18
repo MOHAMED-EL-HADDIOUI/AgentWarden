@@ -20,7 +20,7 @@ class AW_PKG_001(Rule):
             id="AW-PKG-001",
             title="Package not found on registry",
             description="MCP server package is not published to the expected registry",
-            owasp="MCP-03",
+            owasp="MCP-04",
             severity=Severity.HIGH,
             remediation="Verify the package name and registry; pin to a published version.",
         )
@@ -37,7 +37,7 @@ class AW_PKG_002(Rule):
             id="AW-PKG-002",
             title="Very new package with low downloads",
             description="Package is younger than 7 days and has low download count",
-            owasp="MCP-03",
+            owasp="MCP-04",
             severity=Severity.MEDIUM,
             remediation="Avoid brand-new, low-adoption MCP packages; verify authorship before use.",
         )
@@ -62,7 +62,7 @@ class AW_PKG_003(Rule):
             id="AW-PKG-003",
             title="Possible typosquat package name",
             description="Package name closely resembles a top-1000 registry package",
-            owasp="MCP-03",
+            owasp="MCP-04",
             severity=Severity.HIGH,
             remediation="Verify the exact package name; typo-squatted names are a common supply-chain vector.",
         )
@@ -108,7 +108,7 @@ class AW_PKG_004(Rule):
             id="AW-PKG-004",
             title="Package on known-bad threat-intel list",
             description="Package matches a curated threat-intelligence indicator",
-            owasp="MCP-03",
+            owasp="MCP-04",
             severity=Severity.CRITICAL,
             remediation="Remove the package immediately; review all servers that depend on it.",
         )
@@ -148,7 +148,7 @@ class AW_PKG_005(Rule):
             id="AW-PKG-005",
             title="Unpinned floating package version",
             description="Package uses a floating/unpinned version that can change silently",
-            owasp="MCP-03",
+            owasp="MCP-04",
             severity=Severity.HIGH,
             remediation="Pin to an exact version (e.g. @1.2.3 or ==1.2.3); avoid @latest.",
         )
@@ -173,7 +173,7 @@ class AW_PKG_006(Rule):
             id="AW-PKG-006",
             title="Install script or obfuscation heuristic",
             description="Package declares postinstall or obfuscated setup scripts",
-            owasp="MCP-03",
+            owasp="MCP-04",
             severity=Severity.HIGH,
             remediation="Remove postinstall/setup.py obfuscation; audit install scripts before use.",
         )

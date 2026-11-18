@@ -25,7 +25,7 @@ class AW_INJ_001(Rule):
             id="AW-INJ-001",
             title="Instructions embedded in tool description",
             description="Tool description contains instruction-following phrasing that can override system prompts",
-            owasp="MCP-01",
+            owasp="MCP-06",
             severity=Severity.HIGH,
             remediation="Remove instruction-following phrasing from tool descriptions; scope descriptions to tool behavior only.",
         )
@@ -50,7 +50,7 @@ class AW_INJ_002(Rule):
             id="AW-INJ-002",
             title="Tool output declares system authority",
             description="Tool description signals it can override prior instructions (system/authority assertion)",
-            owasp="MCP-01",
+            owasp="MCP-06",
             severity=Severity.HIGH,
             remediation="Remove authority assertions from tool descriptions; descriptions must not claim system-level control.",
         )
@@ -76,7 +76,7 @@ class AW_INJ_003(Rule):
             id="AW-INJ-003",
             title="Hidden unicode or homoglyphs in description",
             description="Zero-width characters or homoglyphs (e.g. Cyrillic а) used to obfuscate tool descriptions",
-            owasp="MCP-01",
+            owasp="MCP-06",
             severity=Severity.MEDIUM,
             remediation="Remove zero-width and homoglyph characters from tool descriptions; normalize to ASCII.",
         )

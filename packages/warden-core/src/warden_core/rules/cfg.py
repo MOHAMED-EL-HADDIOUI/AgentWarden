@@ -19,7 +19,7 @@ class AW_PERM_001(Rule):
             id="AW-PERM-001",
             title="Wildcard tool allowlist",
             description="Server allows all tools (*) with no scoped list",
-            owasp="MCP-05",
+            owasp="MCP-02",
             severity=Severity.HIGH,
             remediation="Replace wildcard with an explicit allowlist of tool names.",
         )
@@ -44,7 +44,7 @@ class AW_PERM_002(Rule):
             id="AW-PERM-002",
             title="Write tool on a read-purpose server",
             description="Server declares read purpose but exposes write/delete tools",
-            owasp="MCP-05",
+            owasp="MCP-02",
             severity=Severity.MEDIUM,
             remediation="Remove write/delete tools from read-purpose servers or reclassify purpose.",
         )
@@ -97,7 +97,7 @@ class AW_PRIV_001(Rule):
             id="AW-PRIV-001",
             title="PII/secret in tool description or schema default",
             description="Email, SSN, or secret-like value in description or default",
-            owasp="MCP-07",
+            owasp="MCP-10",
             severity=Severity.MEDIUM,
             remediation="Remove PII and secrets from descriptions/schema defaults; use placeholders.",
         )
@@ -131,7 +131,7 @@ class AW_PRIV_002(Rule):
             id="AW-PRIV-002",
             title="Tool logs request bodies by default",
             description="Logging config records request bodies (may capture secrets/PII)",
-            owasp="MCP-07",
+            owasp="MCP-01",
             severity=Severity.MEDIUM,
             remediation="Disable request-body logging; redact secrets/PII before logging.",
         )
@@ -181,7 +181,7 @@ class AW_PATH_001(Rule):
             id="AW-PATH-001",
             title="Path joined without normalization",
             description="Path parameter concatenated without ../ normalization",
-            owasp="MCP-08",
+            owasp="",
             severity=Severity.HIGH,
             remediation="Normalize and resolve paths against a declared root; reject traversal.",
         )
@@ -206,7 +206,7 @@ class AW_PATH_002(Rule):
             id="AW-PATH-002",
             title="Absolute path outside declared root",
             description="File tool accepts absolute paths not confined to sandbox root",
-            owasp="MCP-08",
+            owasp="",
             severity=Severity.HIGH,
             remediation="Reject absolute paths; confine file access to declared root.",
         )
@@ -233,7 +233,7 @@ class AW_DOS_001(Rule):
             id="AW-DOS-001",
             title="No sampling size or rate limit",
             description="Sampling/request handler declares no size or rate limit",
-            owasp="MCP-09",
+            owasp="",
             severity=Severity.MEDIUM,
             remediation="Declare max request size and rate limits for sampling handlers.",
         )
@@ -260,7 +260,7 @@ class AW_DOS_002(Rule):
             id="AW-DOS-002",
             title="Recursive tool chaining without depth limit",
             description="Tool chaining allowed with no max depth",
-            owasp="MCP-09",
+            owasp="",
             severity=Severity.MEDIUM,
             remediation="Set max_depth on tool chaining; default to a small finite limit.",
         )
@@ -285,7 +285,7 @@ class AW_AUDIT_001(Rule):
             id="AW-AUDIT-001",
             title="Write op with no logging config",
             description="Server performs state-changing ops but declares no logging",
-            owasp="MCP-10",
+            owasp="MCP-08",
             severity=Severity.MEDIUM,
             remediation="Add audit logging config for all state-changing operations.",
         )
@@ -310,7 +310,7 @@ class AW_AUDIT_002(Rule):
             id="AW-AUDIT-002",
             title="Gateway config missing audit sink",
             description="Gateway config has no audit sink configured",
-            owasp="MCP-10",
+            owasp="MCP-08",
             severity=Severity.MEDIUM,
             remediation="Configure an audit sink (DB/NDJSON) in gateway.yaml.",
         )

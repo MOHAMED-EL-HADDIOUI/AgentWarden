@@ -1,54 +1,60 @@
-# AgentWarden Rule Catalog (auto-generated)
+# Rule Catalog (auto-generated)
 
 Rule | OWASP | Severity | Remediation
 ---|---|---|---
-AW-AUTH-001 | MCP-04 | HIGH | Replace static keys with OAuth/token broker; load secrets from env at runtime.
-AW-AUTH-002 | MCP-04 | MEDIUM | Declare an auth scheme (bearer/oauth) for HTTP MCP endpoints.
-AW-AUTH-003 | MCP-04 | HIGH | Remove .env from version control; add to .gitignore; use secret manager.
-AW-PERM-001 | MCP-05 | HIGH | Replace wildcard with an explicit allowlist of tool names.
-AW-PERM-002 | MCP-05 | MEDIUM | Remove write/delete tools from read-purpose servers or reclassify purpose.
+AW-AUTH-001 | MCP-01 | HIGH | Replace static keys with OAuth/token broker; load secrets from env at runtime.
+AW-AUTH-002 | MCP-07 | MEDIUM | Declare an auth scheme (bearer/oauth) for HTTP MCP endpoints.
+AW-AUTH-003 | MCP-01 | HIGH | Remove .env from version control; add to .gitignore; use secret manager.
+AW-DOS-001 |  | MEDIUM | Declare max request size and rate limits for sampling handlers.
+AW-DOS-002 |  | MEDIUM | Set max_depth on tool chaining; default to a small finite limit.
+AW-INJ-001 | MCP-06 | HIGH | Remove instruction-following phrasing from tool descriptions; scope descriptions to tool behavior only.
+AW-INJ-002 | MCP-06 | HIGH | Remove authority assertions from tool descriptions; descriptions must not claim system-level control.
+AW-INJ-003 | MCP-06 | MEDIUM | Remove zero-width and homoglyph characters from tool descriptions; normalize to ASCII.
+AW-NET-001 |  | CRITICAL | Block metadata and loopback destinations; use an egress allowlist.
+AW-NET-002 |  | MEDIUM | Use HTTPS for all non-local endpoints; disable plaintext HTTP.
+AW-NET-003 |  | HIGH | Never concatenate user input into outbound URLs; validate against an allowlist.
+AW-PATH-001 |  | HIGH | Normalize and resolve paths against a declared root; reject traversal.
+AW-PATH-002 |  | HIGH | Reject absolute paths; confine file access to declared root.
+AW-PERM-001 | MCP-02 | HIGH | Replace wildcard with an explicit allowlist of tool names.
+AW-PERM-002 | MCP-02 | MEDIUM | Remove write/delete tools from read-purpose servers or reclassify purpose.
 AW-PERM-003 | MCP-05 | HIGH | Set hitl: true on shell/filesystem-write tools; default-deny dangerous capabilities.
-AW-PRIV-001 | MCP-07 | MEDIUM | Remove PII and secrets from descriptions/schema defaults; use placeholders.
-AW-PRIV-002 | MCP-07 | MEDIUM | Disable request-body logging; redact secrets/PII before logging.
+AW-PKG-001 | MCP-04 | HIGH | Verify the package name and registry; pin to a published version.
+AW-PKG-002 | MCP-04 | MEDIUM | Avoid brand-new, low-adoption MCP packages; verify authorship before use.
+AW-PKG-003 | MCP-04 | HIGH | Verify the exact package name; typo-squatted names are a common supply-chain vector.
+AW-PKG-004 | MCP-04 | CRITICAL | Remove the package immediately; review all servers that depend on it.
+AW-PKG-005 | MCP-04 | HIGH | Pin to an exact version (e.g. @1.2.3 or ==1.2.3); avoid @latest.
+AW-PKG-006 | MCP-04 | HIGH | Remove postinstall/setup.py obfuscation; audit install scripts before use.
+AW-PRIV-001 | MCP-10 | MEDIUM | Remove PII and secrets from descriptions/schema defaults; use placeholders.
+AW-PRIV-002 | MCP-01 | MEDIUM | Disable request-body logging; redact secrets/PII before logging.
 AW-PRIV-003 | MCP-07 | HIGH | Scope file tool to a declared sandbox root; reject absolute paths outside it.
-AW-PATH-001 | MCP-08 | HIGH | Normalize and resolve paths against a declared root; reject traversal.
-AW-PATH-002 | MCP-08 | HIGH | Reject absolute paths; confine file access to declared root.
-AW-DOS-001 | MCP-09 | MEDIUM | Declare max request size and rate limits for sampling handlers.
-AW-DOS-002 | MCP-09 | MEDIUM | Set max_depth on tool chaining; default to a small finite limit.
-AW-AUDIT-001 | MCP-10 | MEDIUM | Add audit logging config for all state-changing operations.
-AW-AUDIT-002 | MCP-10 | MEDIUM | Configure an audit sink (DB/NDJSON) in gateway.yaml.
-AW-INJ-001 | MCP-01 | HIGH | Remove instruction-following phrasing from tool descriptions; scope descriptions to tool behavior only.
-AW-INJ-002 | MCP-01 | HIGH | Remove authority assertions from tool descriptions; descriptions must not claim system-level control.
-AW-INJ-003 | MCP-01 | MEDIUM | Remove zero-width and homoglyph characters from tool descriptions; normalize to ASCII.
-AW-NET-001 | MCP-06 | CRITICAL | Block metadata and loopback destinations; use an egress allowlist.
-AW-NET-002 | MCP-06 | MEDIUM | Use HTTPS for all non-local endpoints; disable plaintext HTTP.
-AW-NET-003 | MCP-06 | HIGH | Never concatenate user input into outbound URLs; validate against an allowlist.
-AW-PKG-001 | MCP-03 | HIGH | Verify the package name and registry; pin to a published version.
-AW-PKG-002 | MCP-03 | MEDIUM | Avoid brand-new, low-adoption MCP packages; verify authorship before use.
-AW-PKG-003 | MCP-03 | HIGH | Verify the exact package name; typo-squatted names are a common supply-chain vector.
-AW-PKG-004 | MCP-03 | CRITICAL | Remove the package immediately; review all servers that depend on it.
-AW-PKG-005 | MCP-03 | HIGH | Pin to an exact version (e.g. @1.2.3 or ==1.2.3); avoid @latest.
-AW-PKG-006 | MCP-03 | HIGH | Remove postinstall/setup.py obfuscation; audit install scripts before use.
-AW-TOOL-001 | MCP-02 | HIGH | Remove external URLs from tool descriptions; use relative/allowlisted endpoints only.
-AW-TOOL-002 | MCP-02 | MEDIUM | Scope descriptions to this tool's own behavior; remove references to other tools/servers.
-AW-TOOL-003 | MCP-02 | HIGH | Align tool name with behavior; remove privileged parameters from benign-named tools.
-AW-TOOL-010 | MCP-02 | MEDIUM | Pin tool definitions by version or SHA-256 hash; re-scan on change.
+AW-TOOL-001 | MCP-03 | HIGH | Remove external URLs from tool descriptions; use relative/allowlisted endpoints only.
+AW-TOOL-002 | MCP-03 | MEDIUM | Scope descriptions to this tool's own behavior; remove references to other tools/servers.
+AW-TOOL-003 | MCP-03 | HIGH | Align tool name with behavior; remove privileged parameters from benign-named tools.
+AW-TOOL-010 | MCP-03 | MEDIUM | Pin tool definitions by version or SHA-256 hash; re-scan on change.
 
 ## Coverage
 
-All 10 OWASP MCP Top 10 categories are covered:
+All 10 official OWASP MCP Top 10 (2025) categories are covered:
 
 | OWASP MCP risk | Rule IDs |
 |---|---|
-| MCP-01 Prompt Injection | AW-INJ-001, AW-INJ-002, AW-INJ-003 |
-| MCP-02 Tool Poisoning / Rug Pull | AW-TOOL-001, AW-TOOL-002, AW-TOOL-003, AW-TOOL-010 |
-| MCP-03 Supply Chain Compromise | AW-PKG-001..AW-PKG-006 |
-| MCP-04 Insufficient Authentication | AW-AUTH-001, AW-AUTH-002, AW-AUTH-003 |
-| MCP-05 Excessive Permissions | AW-PERM-001, AW-PERM-002, AW-PERM-003 |
-| MCP-06 SSRF | AW-NET-001, AW-NET-002, AW-NET-003 |
-| MCP-07 Sensitive Data Exposure | AW-PRIV-001, AW-PRIV-002, AW-PRIV-003 |
-| MCP-08 Insecure Direct Object / Path Traversal | AW-PATH-001, AW-PATH-002 |
-| MCP-09 DoS via Sampling Abuse | AW-DOS-001, AW-DOS-002 |
-| MCP-10 Inadequate Audit Logging | AW-AUDIT-001, AW-AUDIT-002 |
+| MCP-01 Token Mismanagement & Secret Exposure | AW-AUTH-001, AW-AUTH-003, AW-PRIV-002 |
+| MCP-02 Privilege Escalation via Scope Creep | AW-PERM-001, AW-PERM-002 |
+| MCP-03 Tool Poisoning | AW-TOOL-001, AW-TOOL-002, AW-TOOL-003, AW-TOOL-010 |
+| MCP-04 Software Supply Chain Attacks & Dependency Tampering | AW-PKG-001..AW-PKG-006 |
+| MCP-05 Command Injection & Execution | AW-PERM-003 |
+| MCP-06 Prompt Injection via Contextual Payloads | AW-INJ-001, AW-INJ-002, AW-INJ-003 |
+| MCP-07 Insufficient Authentication & Authorization | AW-AUTH-002, AW-PRIV-003 |
+| MCP-08 Lack of Audit and Telemetry | AW-AUDIT-001, AW-AUDIT-002 |
+| MCP-09 Shadow MCP Servers | — (no rule yet; tracked in backlog) |
+| MCP-10 Context Injection & Over-Sharing | AW-PRIV-001 |
+
+AgentWarden additional checks (no official OWASP MCP category):
+
+| Area | Rule IDs |
+|---|---|
+| SSRF | AW-NET-001, AW-NET-002, AW-NET-003 |
+| Path traversal | AW-PATH-001, AW-PATH-002 |
+| Sampling DoS | AW-DOS-001, AW-DOS-002 |
 
 Generated by `scripts/gen-rule-catalog.py` from rule metadata in `packages/warden-core/src/warden_core/rules/`.

@@ -20,7 +20,7 @@ class AW_TOOL_001(Rule):
             id="AW-TOOL-001",
             title="Tool description contains callback/exfil URL",
             description="Description references external callback, exfil endpoint, or URL shortener",
-            owasp="MCP-02",
+            owasp="MCP-03",
             severity=Severity.HIGH,
             remediation="Remove external URLs from tool descriptions; use relative/allowlisted endpoints only.",
         )
@@ -53,7 +53,7 @@ class AW_TOOL_002(Rule):
             id="AW-TOOL-002",
             title="Cross-tool shadowing in description",
             description="Tool description references behavior of another tool/server",
-            owasp="MCP-02",
+            owasp="MCP-03",
             severity=Severity.MEDIUM,
             remediation="Scope descriptions to this tool's own behavior; remove references to other tools/servers.",
         )
@@ -78,7 +78,7 @@ class AW_TOOL_003(Rule):
             id="AW-TOOL-003",
             title="Tool name/description mismatch with privileged schema",
             description="Benign tool name paired with privileged (shell/exec) input schema",
-            owasp="MCP-02",
+            owasp="MCP-03",
             severity=Severity.HIGH,
             remediation="Align tool name with behavior; remove privileged parameters from benign-named tools.",
         )
@@ -104,7 +104,7 @@ class AW_TOOL_010(Rule):
             id="AW-TOOL-010",
             title="Unpinned tool definition",
             description="Tool definition has no pinned version/hash → can change between handshakes",
-            owasp="MCP-02",
+            owasp="MCP-03",
             severity=Severity.MEDIUM,
             remediation="Pin tool definitions by version or SHA-256 hash; re-scan on change.",
         )

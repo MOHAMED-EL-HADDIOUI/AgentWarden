@@ -19,7 +19,7 @@ class AW_AUTH_001(Rule):
             id="AW-AUTH-001",
             title="Static API key/token in config",
             description="Hardcoded static API key or token found in MCP config",
-            owasp="MCP-04",
+            owasp="MCP-01",
             severity=Severity.HIGH,
             remediation="Replace static keys with OAuth/token broker; load secrets from env at runtime.",
         )
@@ -44,7 +44,7 @@ class AW_AUTH_002(Rule):
             id="AW-AUTH-002",
             title="No auth scheme for HTTP transport",
             description="HTTP/SSE endpoint declares no authentication scheme",
-            owasp="MCP-04",
+            owasp="MCP-07",
             severity=Severity.MEDIUM,
             remediation="Declare an auth scheme (bearer/oauth) for HTTP MCP endpoints.",
         )
@@ -69,7 +69,7 @@ class AW_AUTH_003(Rule):
             id="AW-AUTH-003",
             title="Credential in committed env file",
             description="Env file with secrets is committed to the repository",
-            owasp="MCP-04",
+            owasp="MCP-01",
             severity=Severity.HIGH,
             remediation="Remove .env from version control; add to .gitinject; use secret manager.",
         )

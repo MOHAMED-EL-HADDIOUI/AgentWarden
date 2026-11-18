@@ -20,7 +20,7 @@ class AW_NET_001(Rule):
             id="AW-NET-001",
             title="SSRF to loopback/link-local/metadata IP",
             description="Endpoint targets 169.254.169.254 metadata or loopback",
-            owasp="MCP-06",
+            owasp="",
             severity=Severity.CRITICAL,
             remediation="Block metadata and loopback destinations; use an egress allowlist.",
         )
@@ -45,7 +45,7 @@ class AW_NET_002(Rule):
             id="AW-NET-002",
             title="Cleartext HTTP to non-localhost",
             description="Endpoint uses http:// instead of https:// for a non-local host",
-            owasp="MCP-06",
+            owasp="",
             severity=Severity.MEDIUM,
             remediation="Use HTTPS for all non-local endpoints; disable plaintext HTTP.",
         )
@@ -70,7 +70,7 @@ class AW_NET_003(Rule):
             id="AW-NET-003",
             title="User-controlled URL concatenation",
             description="User input concatenated into an outbound URL (SSRF vector)",
-            owasp="MCP-06",
+            owasp="",
             severity=Severity.HIGH,
             remediation="Never concatenate user input into outbound URLs; validate against an allowlist.",
         )
