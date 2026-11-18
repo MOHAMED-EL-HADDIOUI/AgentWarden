@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 from warden_core.config import WardenConfig
-from warden_core.finding import Evidence, Finding, Severity, Source
+from warden_core.finding import Finding
 from warden_core.intel import IntelFeed
 from warden_core.rules import all_rules
 
@@ -20,7 +19,6 @@ def scan(
     intel_path: str | None = None,
 ) -> list[Finding]:
     """Run all enabled rules against `target` and return findings."""
-    cfg = config or WardenConfig.load()
     findings: list[Finding] = []
 
     target_path = Path(target)
@@ -48,7 +46,7 @@ def scan(
                 continue
             try:
                 findings.extend(rule.check(text, file=str(cand), feed=feed))
-            except Exception:
+            except Exception:  # noqa: S112, BLE001 - rules must never crash the scanner
                 # Rules must never crash the scanner
                 continue
 
@@ -65,7 +63,6 @@ def scan_packages(
 
     `offline=True` uses only cached/local signals (no network).
     """
-    cfg = config or WardenConfig.load()
     findings: list[Finding] = []
     feed: IntelFeed | None = IntelFeed.load(intel_path) if intel_path else None
 
@@ -76,7 +73,7 @@ def scan_packages(
             findings.extend(
                 scan_package(ref, offline=offline, feed=feed)
             )
-        except Exception:
+        except Exception:  # noqa: S112, BLE001 - registry clients must never crash the scanner
             # Registry clients must never crash the scanner
             continue
 
