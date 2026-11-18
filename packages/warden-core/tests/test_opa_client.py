@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from warden_core.opa_client import OPAClient, Decision
+from warden_core.opa_client import Decision, OPAClient
 
 
 class FakeProc:

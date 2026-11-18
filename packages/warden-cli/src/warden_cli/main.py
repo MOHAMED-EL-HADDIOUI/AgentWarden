@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import sys
 
 import click
-
+from warden_cli.redteam import redteam
 from warden_core.config import WardenConfig
 from warden_core.finding import Severity
-from warden_core.rules import all_rules
-from warden_cli.redteam import redteam
 
 
 @click.group()
@@ -91,7 +90,6 @@ if __name__ == "__main__":
 
 
 # lazy import to avoid circular import
-import warden_core.scanner  # noqa: E402
 
 
 @main.group()
@@ -103,15 +101,11 @@ def policy() -> None:
 @click.option("--pack", default="policies/packs/owasp-mcp-top10", show_default=True, help="Path to a Rego pack")
 def policy_test(pack: str) -> None:
     """Run Rego unit tests (data.warden.test_*) for a policy pack."""
-    from warden_core import opa_client
-
-    client = opa_client.OPAClient(opa_path="opa", bundle_path=pack)
-    # `opa test` runs data.warden.test_* rules; surface results as a table.
-    import subprocess, json, tempfile, os
+    import subprocess
 
     cmd = ["opa", "test", "-v", pack]
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=False)
     except FileNotFoundError:
         click.echo("opa binary not found on PATH (run via docker compose or install opa)", err=True)
         sys.exit(2)
@@ -200,7 +194,6 @@ def scan_packages_cmd(package: tuple[str, ...], fmt: str, offline: bool, intel_p
 
 
 # lazy import to avoid circular import
-import warden_core.scanner  # noqa: E402
 
 
 if __name__ == "__main__":

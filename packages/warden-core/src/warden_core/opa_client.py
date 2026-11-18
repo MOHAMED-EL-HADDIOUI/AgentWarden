@@ -92,7 +92,7 @@ class OPAClient:
         if self.bundle_path:
             cmd += ["--bundle", self.bundle_path]
         try:
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=30, check=False)
         except FileNotFoundError:
             raise RuntimeError(f"opa binary not found at {self.opa_path}")
         finally:

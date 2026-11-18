@@ -10,7 +10,6 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
 
 
 @dataclass
@@ -43,7 +42,7 @@ class IntelFeed:
                 self._by_value[(e.type, e.value)] = e
 
     @classmethod
-    def load(cls, path: str | Path) -> "IntelEntryFeed":
+    def load(cls, path: str | Path) -> IntelEntryFeed:
         p = Path(path)
         entries: list[IntelEntry] = []
         if not p.exists():
@@ -66,7 +65,7 @@ class IntelFeed:
 IntelEntryFeed = IntelFeed
 
 
-def feed_matches(feed: "IntelFeed | None", type_: str, value: str) -> bool:
+def feed_matches(feed: IntelFeed | None, type_: str, value: str) -> bool:
     if feed is None:
         return False
     return feed.match(type_, value) is not None

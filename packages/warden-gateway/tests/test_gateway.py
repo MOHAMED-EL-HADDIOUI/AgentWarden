@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from warden_gateway.main import Gateway, GatewayConfig, AuditEvent
+from warden_gateway.main import Gateway, GatewayConfig
 
 
 def make_config() -> GatewayConfig:

@@ -20,20 +20,17 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-import subprocess
 import sys
 import time
-from dataclasses import dataclass, field
-from datetime import datetime, timezone, timedelta
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from enum import Enum
 from pathlib import Path
 from typing import Any
 
 import click
-import httpx
 import yaml
-
-from warden_core.opa_client import Decision, OPAClient
+from warden_core.opa_client import OPAClient
 
 
 class GatewayMode(str, Enum):
@@ -113,7 +110,7 @@ class GatewayConfig:
         self.api_url = api.get("url", "http://localhost:8000")
 
     @classmethod
-    def load(cls, path: str | Path) -> "GatewayConfig":
+    def load(cls, path: str | Path) -> GatewayConfig:
         with open(path, encoding="utf-8") as f:
             return cls(yaml.safe_load(f))
 
@@ -175,9 +172,7 @@ class Gateway:
         key = f"{host}:{port}"
         if key in self.config.egress_allowlist:
             return True
-        if self.config.egress_default_deny:
-            return False
-        return True
+        return not self.config.egress_default_deny
 
     # ---------------------------------------------------------------- HITL
     def request_approval(
@@ -311,7 +306,7 @@ async def _serve_http(gw: Gateway, cfg: GatewayConfig) -> None:
     async def handle(request):
         try:
             body = await request.json()
-        except Exception:
+        except Exception:  # noqa: BLE001 - malformed JSON treated as empty body
             body = {}
         tool = body.get("params", {}).get("name", "unknown")
         args = body.get("params", {}).get("arguments", {})
@@ -320,7 +315,6 @@ async def _serve_http(gw: Gateway, cfg: GatewayConfig) -> None:
         # policy
         pol = gw.evaluate_tool_policy(tool)
         decision = pol["decision"]
-        approver = None
         if decision == "require_approval":
             token = gw.request_approval("sess-http", cfg.upstream_url, tool, args_digest)
             # MVP: auto-approve is off -> deny with token so CLI/dashboard can decide

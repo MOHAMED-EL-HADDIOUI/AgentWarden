@@ -20,9 +20,6 @@ from typing import Any
 import click
 import yaml
 
-from warden_core.finding import Severity
-from warden_core.rules import all_rules
-
 ATTACKS_DIR = Path(__file__).resolve().parents[4] / "attacks"
 
 
@@ -46,6 +43,7 @@ def run_cli_scan(config_text: str) -> list[dict[str, Any]]:
             capture_output=True,
             text=True,
             timeout=60,
+            check=False,
         )
     finally:
         import os
@@ -83,7 +81,6 @@ def redteam(target: str | None, i_understand: bool, fixtures: bool, threshold: f
     """Run the red-team attack suite and emit a detection report."""
 
     attacks = load_attacks()
-    results: list[dict[str, Any]] = []
 
     if target and fixtures:
         click.echo("Use either --target or --fixtures, not both.", err=True)

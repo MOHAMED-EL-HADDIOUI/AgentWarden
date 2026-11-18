@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from warden_core.finding import Evidence, Severity, Source
-from warden_core.intel import feed_matches
+from warden_core.intel import IntelFeed, feed_matches
 from warden_core.rules.base import Rule, register
 
 FLOATING_VERSION = re.compile(r"@latest\b|@\*|version.*\*")

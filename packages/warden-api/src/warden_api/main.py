@@ -20,19 +20,16 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 from typing import Any
-from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-
 from warden_api.models import (
+    FindingOut,
+    PolicyDecisionOut,
+    PolicyEvaluateIn,
     ScanCreate,
     ScanRun,
-    FindingCreate,
-    FindingOut,
-    PolicyEvaluateIn,
-    PolicyDecisionOut,
     ScanStatus,
     new_id,
 )

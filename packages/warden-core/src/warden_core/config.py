@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from enum import Enum
 from pathlib import Path
-from typing import Any
 
 import yaml
 from pydantic import BaseModel, Field
@@ -40,7 +38,7 @@ class WardenConfig(BaseModel):
     intel: IntelConfig = Field(default_factory=IntelConfig)
 
     @classmethod
-    def load(cls, path: str | Path = "warden.yaml") -> "WardenConfig":
+    def load(cls, path: str | Path = "warden.yaml") -> WardenConfig:
         p = Path(path)
         if not p.exists():
             return cls()

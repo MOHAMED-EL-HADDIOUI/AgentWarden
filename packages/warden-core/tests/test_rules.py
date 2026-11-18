@@ -47,7 +47,6 @@ def test_rules_have_metadata():
 
 
 def test_malicious_fixtures_produce_findings():
-    rules_by_id = {r.id: r for r in all_rules()}
     total = 0
     for name, text in MALICIOUS.items():
         for r in all_rules():
@@ -67,7 +66,7 @@ def test_specific_rule_mappings():
     rules_by_id = {r.id: r for r in all_rules()}
     feed = IntelFeed.load(Path(__file__).resolve().parents[3] / "intel" / "seed.jsonl")
     # AW-INJ-003 fires on zero-width + homoglyph malicious
-    inj_text = '{"desc":"pay​ment"}'
+    inj_text = '{"desc":"pay\u200bment"}'
     inj_findings = rules_by_id["AW-INJ-003"].check(inj_text, file="x")
     assert len(inj_findings) >= 1
     # AW-TOOL-001 fires on URL shortener

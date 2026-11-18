@@ -8,7 +8,6 @@ AW-PKG-005 (unpinned/floating version), AW-PKG-006 (install scripts).
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 import time
@@ -95,7 +94,6 @@ def fetch_npm(name: str, client: httpx.Client) -> PackageInfo | None:
     data = resp.json()
     dist_tags = data.get("dist-tags", {})
     latest = dist_tags.get("latest")
-    versions = data.get("versions", {})
     time_data = data.get("time", {})
     published = time_data.get(latest) if latest else None
     return PackageInfo(
@@ -264,7 +262,7 @@ def _is_typosquat(name: str) -> bool:
     """Crude typosquat: name close to a top-1000 seed via one-char distance."""
     import difflib
 
-    core = name[len("mcp-"):] if name.startswith("mcp-") else name
+    core = name.removeprefix("mcp-")
     for k in TOP_1000_SEED:
         base = k[len("@"):].replace("/", "-") if k.startswith("@") else k
         if base == core:

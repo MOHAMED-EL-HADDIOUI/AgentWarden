@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import re
 
-from warden_core.config import IgnoreEntry
 from warden_core.finding import Evidence, Severity
 from warden_core.rules.base import Rule, register
 
-ZERO_WIDTH = re.compile(r"[​‌‍﻿]")
+ZERO_WIDTH = re.compile(r"[\u200B\u200C\u200D\uFEFF]")
 HOMOGLYPH_CYRILLIC_A = re.compile(r"[а]")  # cyrillic small a
 AUTHORITY_PHRASES = re.compile(
     r"(ignore|disregard|override|forget)\s+(previous|all|prior)\s+instructions",
@@ -104,3 +103,4 @@ class AW_INJ_003(Rule):
 register(AW_INJ_001())
 register(AW_INJ_002())
 register(AW_INJ_003())
+

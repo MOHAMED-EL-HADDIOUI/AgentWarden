@@ -1,7 +1,6 @@
 """AgentWarden API tests — full §8.2 endpoint coverage."""
 
 from fastapi.testclient import TestClient
-
 from warden_api.main import app
 
 client = TestClient(app)
@@ -207,7 +206,6 @@ def test_audit_cursor_pagination():
 def test_org_isolation():
     client.post("/scans", json={"org_id": "org-a"})
     client.post("/scans", json={"org_id": "org-b"})
-    ra = client.get("/scans/whatever")  # not relevant
     # inventory for org-a should not leak org-b data
     r = client.get("/inventory/servers?org_id=org-a")
     assert r.status_code == 200
@@ -236,7 +234,6 @@ def test_risk_score_formula():
 # ---- redteam CI gate ----
 def test_redteam_detection_rate_meets_threshold():
     """CI default: detect >= 90% of fixture attacks (in-process rule eval)."""
-    import json
     from pathlib import Path
 
     from warden_core.intel import IntelFeed
