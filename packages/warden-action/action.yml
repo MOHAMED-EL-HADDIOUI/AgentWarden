@@ -1,5 +1,5 @@
 name: 'AgentWarden Scan'
-description: 'Static MCP security scan with SARIF upload and in-place PR comment'
+description: 'Static MCP security scan with SARIF output and upload'
 inputs:
   path:
     description: 'Path to scan'
@@ -12,9 +12,9 @@ inputs:
   format:
     description: 'Output format (table|json|sarif)'
     required: false
-    default: 'json'
+    default: 'sarif'
   llm:
-    description: 'Enable LLM analysis (true|false)'
+    description: 'Enable LLM analysis (reserved; not wired into the scan yet)'
     required: false
     default: 'false'
   policy-pack:
@@ -23,33 +23,47 @@ inputs:
     default: 'policies/packs/owasp-mcp-top10'
 outputs:
   findings-count:
-    description: 'Number of findings'
+    description: 'Number of findings (parsed from scan output; empty for table format)'
+  scan-exit:
+    description: 'warden scan exit code (0 clean, 1 findings >= fail-on, 2 internal error)'
   sarif-path:
-    description: 'Path to SARIF report'
+    description: 'Path to the SARIF report (only set when format=sarif)'
 runs:
   using: composite
   steps:
     - name: Set up Python
-      uses: actions/setup-python@v5
+      # Pinned per supply-chain policy; see docs/audit/REMEDIATION.md
+      uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # actions/setup-python@v5
       with:
         python-version: '3.12'
-    - name: Install warden-cli
-      run: |
-        pip install -e packages/warden-core ".[dev]"
-        pip install -e packages/warden-cli
+    - name: Install AgentWarden (this repository only)
       shell: bash
+      run: python -m pip install --no-cache-dir -e ./packages/warden-core -e ./packages/warden-cli
     - name: Run warden scan
       id: scan
-      run: |
-        warden scan "${{ inputs.path }}" --format ${{ inputs.format }} --fail-on ${{ inputs.fail-on }} > warden-report.${{ inputs.format }} || true
-        COUNT=$(python -c "import json;d=json.load(open('warden-report.json')) if False else 0" 2>/dev/null || echo 0)
-        echo "findings-count=$COUNT" >> $GITHUB_OUTPUT
-        echo "sarif-path=warden-report.sarif" >> $GITHUB_OUTPUT
       shell: bash
-      continue-on-error: true
+      env:
+        WARDEN_FORMAT: ${{ inputs.format }}
+        WARDEN_PATH: ${{ inputs.path }}
+        WARDEN_FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        set +e
+        warden scan "$WARDEN_PATH" --format "$WARDEN_FORMAT" --fail-on "$WARDEN_FAIL_ON" > "warden-report.$WARDEN_FORMAT"
+        rc=$?
+        set -e
+        echo "scan-exit=$rc" >> "$GITHUB_OUTPUT"
+        if [ "$rc" -ge 2 ]; then
+          echo "::error::warden scan failed with exit code $rc"
+          exit "$rc"
+        fi
+        COUNT=$(python3 -c "import json,os; fmt=os.environ['WARDEN_FORMAT']; d=json.load(open('warden-report.'+fmt)); print(len(d) if fmt=='json' else (len(d['runs'][0]['results']) if fmt=='sarif' else ''))")
+        echo "findings-count=$COUNT" >> "$GITHUB_OUTPUT"
+        if [ "$WARDEN_FORMAT" = "sarif" ]; then
+          echo "sarif-path=warden-report.sarif" >> "$GITHUB_OUTPUT"
+        fi
     - name: Upload SARIF to GitHub code scanning
+      # Pinned per supply-chain policy; see docs/audit/REMEDIATION.md
       if: inputs.format == 'sarif'
-      uses: github/codeql-action/upload-sarif@v3
+      uses: github/codeql-action/upload-sarif@9418214df1f2c4b8128c770156c409013b07d6b9 # github/codeql-action/upload-sarif@v3
       with:
         sarif_file: warden-report.sarif
-      continue-on-error: true
