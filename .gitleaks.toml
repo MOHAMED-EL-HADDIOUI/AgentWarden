@@ -1,0 +1,21 @@
+# Gitleaks configuration for AgentWarden.
+# Fixtures/tests/attacks contain intentional, non-functional dummy credentials
+# used to exercise the scanner's secret-detection rules. They are allowlisted
+# by path — never by entropy or rule suppression for real source.
+# .claude/ is intentionally NOT allowlisted anywhere.
+
+title = "AgentWarden gitleaks config"
+
+[extend]
+# A custom config replaces the default ruleset unless we explicitly keep it.
+useDefault = true
+
+[allowlist]
+description = "Intentional dummy secrets in scanner fixtures, red-team suite and rule tests"
+paths = [
+  '''fixtures/malicious/.*''',
+  '''attacks/suite\.yaml''',
+  '''packages/warden-core/tests/test_rules\.py''',
+  '''.*__pycache__.*''',
+  '''apps/web/\.next/.*''',
+]

@@ -1,8 +1,0 @@
-{
-  "env": {
-    "ANTHROPIC_BASE_URL": "https://nim-port.vercel.app",
-    "ANTHROPIC_AUTH_TOKEN": "nimp_live_9eNObIWvn1JHBIGwk4_GIjHWER4mD-ToH_g47UcUqXo",
-    "ANTHROPIC_MODEL": "nvidia/nemotron-3.5-super-vl-120b-a12b",
-    "ANTHROPIC_SMALL_FAST_MODEL": "nvidia/nemotron-3.5-super-vl-120b-a12b"
-  }
-}
