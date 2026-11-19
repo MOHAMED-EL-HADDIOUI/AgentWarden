@@ -1,10 +1,7 @@
 import "./globals.css"
 import type { Metadata } from "next"
-import { Inter } from "next/font/google"
 import { Toaster } from "@/components/ui/sonner"
 import { Sidebar } from "@/components/sidebar"
-
-const inter = Inter({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
   title: "AgentWarden",
@@ -18,7 +15,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={`${inter.className} antialiased`}>
+      <body className="antialiased">
         <Sidebar />
         <div className="flex-1 p-8">
           <main>{children}</main>
