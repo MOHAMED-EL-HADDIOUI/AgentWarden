@@ -26,6 +26,8 @@ htmlcov/
 venv/
 .env
 .venv
+.claude/
+.claude
 
 # Node
 node_modules/
