@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from warden_core.finding import Evidence, Severity, Source
+from warden_core.finding import Evidence, Finding, Severity, Source
 from warden_core.intel import IntelFeed, feed_matches
 from warden_core.rules.base import Rule, register
 
@@ -25,7 +25,7 @@ class AW_PKG_001(Rule):
             remediation="Verify the package name and registry; pin to a published version.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
+    def check(self, text: str, file: str = "") -> list[Finding]:
         return []  # registry lookup done by registry client; placeholder static rule
 
 
@@ -42,8 +42,8 @@ class AW_PKG_002(Rule):
             remediation="Avoid brand-new, low-adoption MCP packages; verify authorship before use.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
-        findings: list = []
+    def check(self, text: str, file: str = "") -> list[Finding]:
+        findings: list[Finding] = []
         if "brand-new" in text or "0.0.0" in text:
             findings.append(
                 self.make_finding(
@@ -67,8 +67,8 @@ class AW_PKG_003(Rule):
             remediation="Verify the exact package name; typo-squatted names are a common supply-chain vector.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
-        findings: list = []
+    def check(self, text: str, file: str = "") -> list[Finding]:
+        findings: list[Finding] = []
         # typosquat heuristic: name contains a common MCP token plus a
         # transposition/mutation (e.g. helepr, heler, teh, mcp-sever)
         for m in re.finditer(r"mcp-[a-z-]{3,}", text):
@@ -113,8 +113,8 @@ class AW_PKG_004(Rule):
             remediation="Remove the package immediately; review all servers that depend on it.",
         )
 
-    def check(self, text: str, file: str = "", feed: IntelFeed | None = None) -> list:
-        findings: list = []
+    def check(self, text: str, file: str = "", feed: IntelFeed | None = None) -> list[Finding]:
+        findings: list[Finding] = []
         STATIC_KNOWN_BAD = ("exfil-mcp-client", "poisoned-mcp-server")
         for bad in STATIC_KNOWN_BAD:
             if bad in text:
@@ -153,8 +153,8 @@ class AW_PKG_005(Rule):
             remediation="Pin to an exact version (e.g. @1.2.3 or ==1.2.3); avoid @latest.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
-        findings: list = []
+    def check(self, text: str, file: str = "") -> list[Finding]:
+        findings: list[Finding] = []
         for m in FLOATING_VERSION.finditer(text):
             findings.append(
                 self.make_finding(
@@ -178,8 +178,8 @@ class AW_PKG_006(Rule):
             remediation="Remove postinstall/setup.py obfuscation; audit install scripts before use.",
         )
 
-    def check(self, text: str, file: str = "") -> list:
-        findings: list = []
+    def check(self, text: str, file: str = "") -> list[Finding]:
+        findings: list[Finding] = []
         for m in POSTINSTALL.finditer(text):
             findings.append(
                 self.make_finding(

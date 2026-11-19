@@ -39,16 +39,27 @@ def test_rule_count():
     assert len(ids) >= 25, f"expected >= 25 rules, got {len(ids)}"
 
 
+OWASP_CATEGORIES = {f"MCP-{i:02d}" for i in range(1, 11)}
+ADDITIONAL_GROUP = "agentwarden-additional"
+
+
 def test_rules_have_metadata():
-    OWASP_CATEGORIES = {f"MCP-{i:02d}" for i in range(1, 11)}
     for r in all_rules():
         assert r.id.startswith("AW-")
         assert r.remediation
-        # Rules mapped to an official OWASP MCP category carry an MCP label;
-        # AgentWarden additional checks (SSRF, path traversal, sampling DoS)
-        # deliberately carry no OWASP label.
-        if r.owasp:
-            assert r.owasp in OWASP_CATEGORIES, f"{r.id}: unexpected owasp {r.owasp}"
+        # Every rule carries either an official OWASP MCP id OR belongs to
+        # the explicit "agentwarden-additional" group — never neither,
+        # never both.
+        if r.group == ADDITIONAL_GROUP:
+            assert r.owasp == "", f"{r.id}: additional-group rule must not carry an MCP- label"
+        else:
+            assert r.owasp in OWASP_CATEGORIES, f"{r.id}: standard rule {r.owasp!r} not a valid MCP id"
+
+
+def test_no_additional_group_rule_carries_mcp_label():
+    for r in all_rules():
+        if r.group == ADDITIONAL_GROUP:
+            assert not r.owasp.startswith("MCP-"), f"{r.id}: additional-check rule must not be OWASP-labeled"
 
 
 def test_malicious_fixtures_produce_findings():

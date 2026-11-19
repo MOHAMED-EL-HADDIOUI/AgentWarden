@@ -109,7 +109,7 @@ class OPAClient:
     ) -> dict[str, Any]:
         import urllib.request
 
-        url = f"{self.server_url.rstrip('/')}/v1/data/{policy_path}"
+        url = f"{self.server_url.rstrip('/') if self.server_url else ''}/v1/data/{policy_path}"
         req = urllib.request.Request(
             url,
             data=json.dumps({"input": input_doc}).encode(),

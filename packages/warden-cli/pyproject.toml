@@ -14,9 +14,9 @@ keywords = ["mcp", "security", "cli", "scanner"]
 
 dependencies = [
     "warden-core>=0.1.0.dev0",
-    "click>=8.2",
-    "rich>=13.9",
-    "pyyaml>=6.0.1",
+    "click>=8.2,<9",
+    "rich>=13.9,<14",
+    "pyyaml>=6.0.1,<7",
 ]
 
 [project.scripts]

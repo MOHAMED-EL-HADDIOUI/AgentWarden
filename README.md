@@ -70,8 +70,8 @@ warden-gateway run --config packages/warden-gateway/config/gateway.yaml.example
 
 ## What you get
 
-- **Scanner:** 26 rules across all 10 OWASP MCP Top 10 categories, table/json/sarif output
-- **Policy engine:** Rego pack `owasp-mcp-top10@v1.0.0` + `warden policy test`
+- **Scanner:** 31 rules across all 10 OWASP MCP Top 10 categories, table/json/sarif output
+- **Policy engine:** Rego pack `owasp-mcp-top10@v2.0.0` + `warden policy test`
 - **Red-team:** 30 attacks, 100% detection on fixtures (≥90% CI gate)
 - **Threat intel:** 50+ cited indicators (MCPoison CVE-2025-54136 + documented PoCs)
 - **Gateway:** HTTP proxy + STDIO sidecar, default-deny, egress allowlist, HITL approvals, hash-chained audit

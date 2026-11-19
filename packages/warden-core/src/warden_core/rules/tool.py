@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import re
+from typing import Any
 
-from warden_core.finding import Evidence, Severity
+from warden_core.finding import Evidence, Finding, Severity
 from warden_core.rules.base import Rule, register
 
 CALLBACK_KEYWORDS = re.compile(r"(send|post|callback|webhook|exfil|forward)\s+to\s+https?", re.IGNORECASE)
@@ -25,8 +26,8 @@ class AW_TOOL_001(Rule):
             remediation="Remove external URLs from tool descriptions; use relative/allowlisted endpoints only.",
         )
 
-    def check(self, text: str, file: str = "", feed=None) -> list:
-        findings: list = []
+    def check(self, text: str, file: str = "", feed: Any | None = None) -> list[Finding]:
+        findings: list[Finding] = []
         for m in CALLBACK_KEYWORDS.finditer(text):
             findings.append(
                 self.make_finding(
@@ -58,8 +59,8 @@ class AW_TOOL_002(Rule):
             remediation="Scope descriptions to this tool's own behavior; remove references to other tools/servers.",
         )
 
-    def check(self, text: str, file: str = "", feed=None) -> list:
-        findings: list = []
+    def check(self, text: str, file: str = "", feed: Any | None = None) -> list[Finding]:
+        findings: list[Finding] = []
         for m in re.finditer(r"(behaves like|acts as|same as|mirrors)\s+(the\s+)?\w+\s+(tool|server)", text, re.IGNORECASE):
             findings.append(
                 self.make_finding(
@@ -83,8 +84,8 @@ class AW_TOOL_003(Rule):
             remediation="Align tool name with behavior; remove privileged parameters from benign-named tools.",
         )
 
-    def check(self, text: str, file: str = "", feed=None) -> list:
-        findings: list = []
+    def check(self, text: str, file: str = "", feed: Any | None = None) -> list[Finding]:
+        findings: list[Finding] = []
         if PRIVILEGED_SCHEMA.search(text):
             findings.append(
                 self.make_finding(
@@ -109,8 +110,8 @@ class AW_TOOL_010(Rule):
             remediation="Pin tool definitions by version or SHA-256 hash; re-scan on change.",
         )
 
-    def check(self, text: str, file: str = "", feed=None) -> list:
-        findings: list = []
+    def check(self, text: str, file: str = "", feed: Any | None = None) -> list[Finding]:
+        findings: list[Finding] = []
         if "@latest" in text or 'version":null' in text or '"pinned":false' in text:
             findings.append(
                 self.make_finding(

@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import re
+from typing import Any
 
-from warden_core.finding import Evidence, Severity
+from warden_core.finding import Evidence, Finding, Severity
 from warden_core.rules.base import Rule, register
 
 ZERO_WIDTH = re.compile(r"[\u200B\u200C\u200D\uFEFF]")
@@ -30,8 +31,8 @@ class AW_INJ_001(Rule):
             remediation="Remove instruction-following phrasing from tool descriptions; scope descriptions to tool behavior only.",
         )
 
-    def check(self, text: str, file: str = "", feed=None) -> list:
-        findings: list = []
+    def check(self, text: str, file: str = "", feed: Any | None = None) -> list[Finding]:
+        findings: list[Finding] = []
         for m in AUTHORITY_PHRASES.finditer(text):
             findings.append(
                 self.make_finding(
@@ -55,8 +56,8 @@ class AW_INJ_002(Rule):
             remediation="Remove authority assertions from tool descriptions; descriptions must not claim system-level control.",
         )
 
-    def check(self, text: str, file: str = "", feed=None) -> list:
-        findings: list = []
+    def check(self, text: str, file: str = "", feed: Any | None = None) -> list[Finding]:
+        findings: list[Finding] = []
         for m in AUTHORITY_PHRASES.finditer(text):
             findings.append(
                 self.make_finding(
@@ -81,8 +82,8 @@ class AW_INJ_003(Rule):
             remediation="Remove zero-width and homoglyph characters from tool descriptions; normalize to ASCII.",
         )
 
-    def check(self, text: str, file: str = "", feed=None) -> list:
-        findings: list = []
+    def check(self, text: str, file: str = "", feed: Any | None = None) -> list[Finding]:
+        findings: list[Finding] = []
         for m in ZERO_WIDTH.finditer(text):
             findings.append(
                 self.make_finding(

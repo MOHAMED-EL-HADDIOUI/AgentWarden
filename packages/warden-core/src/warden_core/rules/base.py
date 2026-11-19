@@ -13,7 +13,8 @@ class Rule:
     id: str
     title: str
     description: str
-    owasp: str
+    owasp: str = ""
+    group: str = "agentwarden-standard"
     severity: Severity = Severity.HIGH
     remediation: str = ""
     enabled: bool = True

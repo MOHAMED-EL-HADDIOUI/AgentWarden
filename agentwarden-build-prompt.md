@@ -261,7 +261,7 @@ scan:
       path: "examples/**"
       reason: "demo fixtures pin via lockfile"
 policies:
-  - packs/owasp-mcp-top10@1.2.0
+  - packs/owasp-mcp-top10@2.0.0
 llm:
   enabled: false
   base_url: ${OLLAMA_BASE_URL:-http://localhost:11434}
@@ -278,7 +278,7 @@ intel:
 |---|---|---|---|
 | CRITICAL | AW-AUTH-001 | mcp.json:14 | Replace static API key with OAuth/token broker |
 
-**Policy:** `owasp-mcp-top10@1.2.0` → ❌ FAIL (2 blocking)
+**Policy:** `owasp-mcp-top10@2.0.0` → ❌ FAIL (2 blocking)
 <details><summary>All findings (6)</summary>…</details>
 _Scan `abc123` · rules v1.2.0 · [why am I seeing this?](docs link)_
 ```

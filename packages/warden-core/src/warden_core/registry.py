@@ -120,7 +120,8 @@ def scan_package(
             Finding(
                 rule_id="AW-PKG-004",
                 severity=Severity.CRITICAL,
-                owasp="MCP-03",
+                owasp="MCP-04",
+                confidence=1.0,
                 title=f"Known-bad package detected: {name}",
                 evidence=Evidence(file="package.json", path=f"package.{name}", quote=name),
                 remediation="Remove the package immediately; review all servers that depend on it.",
@@ -135,7 +136,8 @@ def scan_package(
                 Finding(
                     rule_id="AW-PKG-005",
                     severity=Severity.HIGH,
-                    owasp="MCP-03",
+                    owasp="MCP-04",
+                    confidence=1.0,
                     title="Unpinned/floating package version",
                     evidence=Evidence(file="package.json", path=f"package.{name}.version", quote=version or "latest"),
                     remediation="Pin to an exact version; avoid @latest.",
@@ -157,7 +159,8 @@ def scan_package(
             Finding(
                 rule_id="AW-PKG-001",
                 severity=Severity.HIGH,
-                owasp="MCP-03",
+                owasp="MCP-04",
+                confidence=1.0,
                 title="Package not found on registry",
                 evidence=Evidence(file="package.json", path=f"package.{name}", quote=name),
                 remediation="Verify the package name and registry; pin to a published version.",
@@ -172,7 +175,8 @@ def scan_package(
             Finding(
                 rule_id="AW-PKG-005",
                 severity=Severity.HIGH,
-                owasp="MCP-03",
+                owasp="MCP-04",
+                confidence=1.0,
                 title="Unpinned/floating package version",
                 evidence=Evidence(file="package.json", path=f"package.{name}.version", quote=version or "latest"),
                 remediation="Pin to an exact version; avoid @latest.",
@@ -193,7 +197,8 @@ def scan_package(
                     Finding(
                         rule_id="AW-PKG-002",
                         severity=Severity.MEDIUM,
-                        owasp="MCP-03",
+                        owasp="MCP-04",
+                        confidence=1.0,
                         title="Very new package with low downloads",
                         evidence=Evidence(
                             file="package.json",
@@ -213,7 +218,8 @@ def scan_package(
             Finding(
                 rule_id="AW-PKG-003",
                 severity=Severity.HIGH,
-                owasp="MCP-03",
+                owasp="MCP-04",
+                confidence=1.0,
                 title=f"Possible typosquat package name: {name}",
                 evidence=Evidence(file="package.json", path=f"package.{name}", quote=name),
                 remediation="Verify the exact package name; typo-squatted names are a common supply-chain vector.",
@@ -230,7 +236,8 @@ def scan_package(
             Finding(
                 rule_id="AW-PKG-006",
                 severity=Severity.HIGH,
-                owasp="MCP-03",
+                owasp="MCP-04",
+                confidence=1.0,
                 title="Install script / obfuscation heuristic detected",
                 evidence=Evidence(file="package.json", path=f"package.{name}.scripts", quote="postinstall"),
                 remediation="Remove postinstall/setup.py obfuscation; audit install scripts before use.",

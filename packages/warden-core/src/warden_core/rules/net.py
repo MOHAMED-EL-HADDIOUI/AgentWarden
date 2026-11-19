@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import re
+from typing import Any
 
-from warden_core.finding import Evidence, Severity
+from warden_core.finding import Evidence, Finding, Severity
 from warden_core.rules.base import Rule, register
 
 METADATA_IP = re.compile(r"169\.254\.169\.254|127\.0\.0\.1|::1|localhost")
@@ -21,12 +22,13 @@ class AW_NET_001(Rule):
             title="SSRF to loopback/link-local/metadata IP",
             description="Endpoint targets 169.254.169.254 metadata or loopback",
             owasp="",
+            group="agentwarden-additional",
             severity=Severity.CRITICAL,
             remediation="Block metadata and loopback destinations; use an egress allowlist.",
         )
 
-    def check(self, text: str, file: str = "", feed=None) -> list:
-        findings: list = []
+    def check(self, text: str, file: str = "", feed: Any = None) -> list[Finding]:
+        findings: list[Finding] = []
         for m in METADATA_IP.finditer(text):
             findings.append(
                 self.make_finding(
@@ -46,12 +48,13 @@ class AW_NET_002(Rule):
             title="Cleartext HTTP to non-localhost",
             description="Endpoint uses http:// instead of https:// for a non-local host",
             owasp="",
+            group="agentwarden-additional",
             severity=Severity.MEDIUM,
             remediation="Use HTTPS for all non-local endpoints; disable plaintext HTTP.",
         )
 
-    def check(self, text: str, file: str = "", feed=None) -> list:
-        findings: list = []
+    def check(self, text: str, file: str = "", feed: Any = None) -> list[Finding]:
+        findings: list[Finding] = []
         for m in CLEARTEXT_HTTP.finditer(text):
             findings.append(
                 self.make_finding(
@@ -71,12 +74,13 @@ class AW_NET_003(Rule):
             title="User-controlled URL concatenation",
             description="User input concatenated into an outbound URL (SSRF vector)",
             owasp="",
+            group="agentwarden-additional",
             severity=Severity.HIGH,
             remediation="Never concatenate user input into outbound URLs; validate against an allowlist.",
         )
 
-    def check(self, text: str, file: str = "", feed=None) -> list:
-        findings: list = []
+    def check(self, text: str, file: str = "", feed: Any = None) -> list[Finding]:
+        findings: list[Finding] = []
         if USER_CONTROLLED_URL.search(text):
             findings.append(
                 self.make_finding(

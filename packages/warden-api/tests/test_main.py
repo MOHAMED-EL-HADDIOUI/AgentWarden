@@ -72,9 +72,9 @@ def test_create_and_list_policy():
         "/policies?org_id=org-acme",
         json={
             "name": "owasp-mcp-top10",
-            "pack_ref": "packs/owasp-mcp-top10@1.0.0",
+            "pack_ref": "packs/owasp-mcp-top10@2.0.0",
             "body_json": {},
-            "version": "1.0.0",
+            "version": "2.0.0",
         },
     )
     assert r.status_code == 201

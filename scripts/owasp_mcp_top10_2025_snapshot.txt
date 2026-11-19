@@ -1,0 +1,18 @@
+# OWASP MCP Top 10 (2025) — snapshot of ids and short titles only.
+# Source: https://github.com/OWASP/www-project-mcp-top-10
+# Commit: 165fe0f78ef104459237b4a8e0f6e78db9b02391 (fetched 2026-11-18)
+# License: CC BY-NC-SA 4.0 — only ids and short titles are recorded here;
+# no descriptive text is copied. Attribution and link retained above.
+#
+# Format per line: <id>\t<short title>
+
+MCP-01	Token Mismanagement & Secret Exposure
+MCP-02	Privilege Escalation via Scope Creep
+MCP-03	Tool Poisoning
+MCP-04	Software Supply Chain Attacks & Dependency Tampering
+MCP-05	Command Injection & Execution
+MCP-06	Prompt Injection via Contextual Payloads
+MCP-07	Insufficient Authentication & Authorization
+MCP-08	Lack of Audit and Telemetry
+MCP-09	Shadow MCP Servers
+MCP-10	Context Injection & Over-Sharing

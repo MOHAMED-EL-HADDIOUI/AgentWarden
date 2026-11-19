@@ -38,7 +38,7 @@ class IntelFeed:
         # index by (type, value) for O(1) lookup
         self._by_value: dict[tuple[str, str], IntelEntry] = {}
         for e in entries:
-            if e.active:
+            if e.active and e.value is not None:
                 self._by_value[(e.type, e.value)] = e
 
     @classmethod

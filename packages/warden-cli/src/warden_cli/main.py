@@ -85,10 +85,6 @@ def _sarif(findings: list) -> str:
     return json.dumps(sarif, indent=2)
 
 
-if __name__ == "__main__":
-    main()
-
-
 # lazy import to avoid circular import
 
 

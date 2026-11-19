@@ -9,6 +9,8 @@ AgentWarden's 26 rules, Rego policy pack, 30 red-team attacks, and `docs/rule-ca
 ## Decision
 Remap all rules, the policy pack, the attacks suite, and the rule catalog to the official OWASP MCP Top 10 (2025), source: https://github.com/OWASP/www-project-mcp-top-10 (`MCP01:2025`…`MCP10:2025`). Bump the Rego pack version from v1.0.0 to v2.0.0.
 
+Source snapshot: commit `165fe0f78ef104459237b4a8e0f6e78db9b02391`, fetched 2026-11-18. The mapping below uses the official short titles; no descriptive text is copied (CC BY-NC-SA 4.0 attribution retained via the link above).
+
 Rules that fit no official OWASP MCP category (SSRF, path traversal, sampling DoS) are placed in an explicit "AgentWarden additional checks" group and carry no `MCP-` label — they are not mislabeled as OWASP.
 
 ## Mapping (rule → OWASP category)
