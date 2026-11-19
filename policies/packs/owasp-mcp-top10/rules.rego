@@ -111,7 +111,9 @@ approval_reasons[r] {
 }
 
 deny := count(deny_reasons) > 0
-approval := not deny and count(approval_reasons) > 0
+approval := count(approval_reasons) > 0 {
+    not deny
+}
 
 decision := "deny" { deny }
 decision := "require_approval" { approval }
@@ -121,4 +123,3 @@ reasons := [r | r := approval_reasons[_]] { not deny; count(approval_reasons) > 
 reasons := [] { not deny; count(approval_reasons) == 0 }
 
 rule_ids := [f.rule_id | f := input.scan.findings[_]; f.severity in ["HIGH", "CRITICAL"]]
-default rule_ids := []
