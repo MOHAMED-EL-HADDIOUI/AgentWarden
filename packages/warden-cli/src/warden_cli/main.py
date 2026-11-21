@@ -99,7 +99,7 @@ def policy_test(pack: str) -> None:
     """Run Rego unit tests (data.warden.test_*) for a policy pack."""
     import subprocess
 
-    cmd = ["opa", "test", "-v", pack]
+    cmd = ["opa", "test", "--v0-compatible", "-v", pack]
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=False)
     except FileNotFoundError:

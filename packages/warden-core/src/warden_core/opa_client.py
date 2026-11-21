@@ -83,6 +83,7 @@ class OPAClient:
         cmd = [
             self.opa_path,
             "eval",
+            "--v0-compatible",
             "--format",
             "json",
             "--input",

@@ -1,5 +1,7 @@
 package warden.owasp
 
+import future.keywords.in
+
 # OWASP MCP Top 10 — Rego pack v2.0.0
 # Categories remapped to the official OWASP MCP Top 10 (2025):
 #   MCP-01 Token Mismanagement & Secret Exposure
