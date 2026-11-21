@@ -353,3 +353,10 @@ async def github_webhook() -> dict[str, str]:
     wired in M4 (SR-1 / SR-5).
     """
     return {"status": "accepted", "note": "webhook stub; HMAC verification in M4"}
+
+
+def main() -> None:
+    """Console-script entry point: serve the ASGI app with uvicorn."""
+    import uvicorn
+
+    uvicorn.run(app, host="0.0.0.0", port=8000)

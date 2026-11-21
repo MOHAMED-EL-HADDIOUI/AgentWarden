@@ -29,7 +29,20 @@ def main(ctx: click.Context, config: str) -> None:
     default=None,
     help="Severity threshold for exit code 1 (default: config scan.fail_on, HIGH)",
 )
-def scan(target: str, fmt: str, offline: bool, intel_path: str | None, fail_on: str | None) -> None:
+@click.option(
+    "--out",
+    type=click.Path(dir_okay=False),
+    default=None,
+    help="Write the report to this file instead of stdout (needed for SARIF upload)",
+)
+def scan(
+    target: str,
+    fmt: str,
+    offline: bool,
+    intel_path: str | None,
+    fail_on: str | None,
+    out: str | None,
+) -> None:
     """Scan a directory or config file for MCP security issues."""
     from warden_core import scanner
 
@@ -41,16 +54,19 @@ def scan(target: str, fmt: str, offline: bool, intel_path: str | None, fail_on: 
     if fmt == "json":
         import json
 
-        click.echo(json.dumps([f.model_dump() for f in findings], indent=2, default=str))
+        output = json.dumps([f.model_dump() for f in findings], indent=2, default=str)
     elif fmt == "sarif":
-        click.echo(_sarif(findings))
+        output = _sarif(findings)
     else:
-        _table(findings)
+        output = _table(findings)
+    _emit(output, out)
 
     if threshold is not None:
         blocking = [f for f in findings if f.severity.value in _levels_at_or_above(threshold)]
         if blocking:
-            click.echo(f"\n{len(blocking)} finding(s) at or above {fail_on}", err=True)
+            click.echo(
+                f"\n{len(blocking)} finding(s) at or above {threshold_name}", err=True
+            )
             sys.exit(1)
     sys.exit(0)
 
@@ -61,12 +77,21 @@ def _levels_at_or_above(threshold: Severity) -> set[str]:
     return set(order[start:])
 
 
-def _table(findings: list) -> None:
+def _table(findings: list) -> str:
     if not findings:
-        click.echo("No findings.")
-        return
-    for f in findings:
-        click.echo(f"[{f.severity.value}] {f.rule_id}: {f.title}  ({f.evidence.file or '-'})")
+        return "No findings."
+    return "\n".join(
+        f"[{f.severity.value}] {f.rule_id}: {f.title}  ({f.evidence.file or '-'})"
+        for f in findings
+    )
+
+
+def _emit(output: str, out: str | None) -> None:
+    if out:
+        with open(out, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(output + "\n")
+    else:
+        click.echo(output)
 
 
 def _sarif(findings: list) -> str:
