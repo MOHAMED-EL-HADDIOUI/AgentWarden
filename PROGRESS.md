@@ -108,6 +108,29 @@ signed release artifacts, risk-score doc, ≥5 ADRs, CONTRIBUTING + good-first-i
 - [ ] Rego tests via `opa test` — blocked: no OPA binary locally (Docker compose provides it; daemon not running)
 - [ ] SARIF visible in GH code scanning on test repo — requires GitHub run
 
+## Phase 0 — Honest CI (2026-11-20) — committed
+- fix(A7): web production build green (tsc/test/build; fonts → system stack; RSC fix)
+- fix(A8): Rego pack compile/eval verified with OPA 1.9.0 (checksum-verified download)
+  - `opa check --strict --v0-compatible policies/packs/owasp-mcp-top10` → exit 0
+  - `opa test --v0-compatible` → PASS 10/10 (test_rules.rego rewritten: bind-then-compare, `import future.keywords.in`)
+  - mutation red-proof → 5/10 FAIL exit 2
+  - `warden policy evaluate` malicious → deny exit 1; benign → allow exit 0
+- fix(A4): `.claude/settings.json` untracked (token rotation still pending — owner action)
+- fix(A5): warden-api Dockerfile CMD fixed; `warden-api` console script now serves app (`warden_api.main:main`, /readyz + /healthz 200 verified locally); `warden scan --out` added; docs/README/CONTRIBUTING/AGENTS.md reconciled
+- fix(A6): ci.yml rewritten — 7 jobs, no `|| true`, all actions SHA-pinned; lint/type, pytest core/api/gateway, `warden redteam --fixtures`, OPA gate, repo gates (OWASP/deps/catalog), gitleaks, web (frozen lockfile + tsc/vitest/build), compose `up --build --wait` + curl smoke. release.yml: cosign sign-blob+verify-blob per artifact, `build --outdir dist`, pinned actions.
+- fix(A11): red-team gate honest — per-attack own payload + caching (30 scans ~27s vs 900/>300s); `KeyError: 'rate'` crash fixed; 30/30=100% exit 0; `--threshold 1.01` → exit 1 (red-proof)
+- fix(A12): package rules silently skipped — AW-PKG-001/002/003/005/006 gained `feed` kwarg; rule crashes now warn on stderr; 2 regression tests; honest red-team re-measure: 30/30 (pre-fix 86.7% < 90%)
+- fix(A16): internal dep bounded `>=0.1.0.dev0,<0.2`; check_deps.py PASSED
+- chore: removed stray packages/warden-core/_miss.py (ruff now clean over packages/ + scripts/)
+- Local gates all green: ruff 0, mypy --strict 0, core 84.30% cov, api 17, gateway 10; web tsc/test/build green earlier
+
+Blocked:
+- Docker daemon DOWN (`http://127.0.0.1:2375` refused) → compose job cannot be verified locally; first CI run is the real gate
+- token in `.claude/settings.json` — owner must rotate; full-history gitleaks will flag it
+- gitleaks optional license: GITLEAKS_LICENSE secret needed for org repos (personal private repos: free)
+
+Next (T9): CI red-proof — push a deliberately broken branch/PR and confirm each gate turns red; then T10 closeout (docs/audit/CLOSEOUT.md mapping finding → commit → evidence).
+
 ## 2026-11-17 — M0 scaffold complete, M1 scanner core complete
 - root: README, LICENSE (Apache-2.0), SECURITY.md, CONTRIBUTING.md, warden.yaml.example, .gitignore, docker-compose.yml (postgres/redis/clickhouse/opa/api/web/gateway-demo)
 - packages/warden-core: finding schema (Pydantic v2), warden.yaml config loader, rule registry/base, scanner orchestration, 26 rules across AW-INJ/AW-TOOL/AW-PKG/AW-AUTH/AW-NET/AW-CFG families
