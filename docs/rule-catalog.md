@@ -2,6 +2,8 @@
 
 Rule | OWASP | Severity | Remediation
 ---|---|---|---
+AW-AUDIT-001 | MCP-08 | MEDIUM | Add audit logging config for all state-changing operations.
+AW-AUDIT-002 | MCP-08 | MEDIUM | Configure an audit sink (DB/NDJSON) in gateway.yaml.
 AW-AUTH-001 | MCP-01 | HIGH | Replace static keys with OAuth/token broker; load secrets from env at runtime.
 AW-AUTH-002 | MCP-07 | MEDIUM | Declare an auth scheme (bearer/oauth) for HTTP MCP endpoints.
 AW-AUTH-003 | MCP-01 | HIGH | Remove .env from version control; add to .gitignore; use secret manager.
