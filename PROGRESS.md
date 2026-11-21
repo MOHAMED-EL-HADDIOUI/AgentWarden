@@ -129,7 +129,7 @@ Blocked:
 - token in `.claude/settings.json` — owner must rotate; full-history gitleaks will flag it
 - gitleaks optional license: GITLEAKS_LICENSE secret needed for org repos (personal private repos: free)
 
-Next (T9): CI red-proof — push a deliberately broken branch/PR and confirm each gate turns red; then T10 closeout (docs/audit/CLOSEOUT.md mapping finding → commit → evidence).
+Next (T9): CI red-proof — ATTEMPTED: PR #1 (deliberately broken branch) pushed; GitHub Actions never allocates runners on this repo (all runs incl. `echo hello` smoke fail with `steps: []`, `BlobNotFound` logs) → platform/account limitation, documented in docs/audit/CLOSEOUT.md; all gates verified locally instead. T9 blocked by platform, not by workflow. T10 done: docs/audit/CLOSEOUT.md.
 
 ## 2026-11-17 — M0 scaffold complete, M1 scanner core complete
 - root: README, LICENSE (Apache-2.0), SECURITY.md, CONTRIBUTING.md, warden.yaml.example, .gitignore, docker-compose.yml (postgres/redis/clickhouse/opa/api/web/gateway-demo)
