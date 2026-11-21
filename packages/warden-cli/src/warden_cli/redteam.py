@@ -89,26 +89,32 @@ def redteam(target: str | None, i_understand: bool, fixtures: bool, threshold: f
         click.echo("--target requires --i-understand (you must own the server).", err=True)
         sys.exit(2)
 
-    targets: list[str] = []  # attack payloads to scan
+    targets: list[str] = []  # live target (target mode only)
     if target:
         targets = [target]
-    else:
-        # default (fixtures mode): each attack payload is a probe target
-        targets = [a.get("payload", "") for a in attacks if a.get("payload")]
+    # fixtures mode: each attack is probed with its own payload (no cross-attribution)
 
     detected_count = 0
     false_negatives: list[dict[str, Any]] = []
     by_category: dict[str, dict[str, int]] = {}
+    payload_cache: dict[str, list[dict[str, Any]]] = {}
 
     for attack in attacks:
         cat = attack.get("category", "uncategorized")
         by_category.setdefault(cat, {"total": 0, "detected": 0})
         by_category[cat]["total"] += 1
 
+        if target:
+            probes = targets
+        else:
+            payload = attack.get("payload") or ""
+            probes = [payload] if payload else []
+
         found = False
-        for config_text in targets:
-            findings = run_cli_scan(config_text)
-            if detect(attack, findings):
+        for config_text in probes:
+            if config_text not in payload_cache:
+                payload_cache[config_text] = run_cli_scan(config_text)
+            if detect(attack, payload_cache[config_text]):
                 found = True
                 break
 
@@ -153,7 +159,7 @@ def redteam(target: str | None, i_understand: bool, fixtures: bool, threshold: f
             "| Category | Total | Detected | Rate |",
             "|---|---|---|---|",
         ]
-        for cat, v in by_category.items():
+        for cat, v in report["by_category"].items():
             lines.append(f"| {cat} | {v['total']} | {v['detected']} | {v['rate']:.0%} |")
         lines.append("")
         if false_negatives:
