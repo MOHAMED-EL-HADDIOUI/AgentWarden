@@ -125,9 +125,13 @@ signed release artifacts, risk-score doc, ≥5 ADRs, CONTRIBUTING + good-first-i
 - Local gates all green: ruff 0, mypy --strict 0, core 84.30% cov, api 17, gateway 10; web tsc/test/build green earlier
 
 Blocked:
-- Docker daemon DOWN (`http://127.0.0.1:2375` refused) → compose job cannot be verified locally; first CI run is the real gate
 - token in `.claude/settings.json` — owner must rotate; full-history gitleaks will flag it
 - gitleaks optional license: GITLEAKS_LICENSE secret needed for org repos (personal private repos: free)
+
+Compose verified with Docker Desktop up:
+- `docker compose up -d --build --wait --wait-timeout 600` → exit 0, all 7 services healthy
+- smoke: api /readyz 200, opa /health 200, web / 200 (dashboard renders real findings)
+- `docker compose down -v` clean
 
 Next (T9): CI red-proof — ATTEMPTED: PR #1 (deliberately broken branch) pushed; GitHub Actions never allocates runners on this repo (all runs incl. `echo hello` smoke fail with `steps: []`, `BlobNotFound` logs) → platform/account limitation, documented in docs/audit/CLOSEOUT.md; all gates verified locally instead. T9 blocked by platform, not by workflow. T10 done: docs/audit/CLOSEOUT.md.
 

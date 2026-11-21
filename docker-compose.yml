@@ -44,7 +44,7 @@ services:
     volumes:
       - ./policies:/policies:ro
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8181/health"]
+      test: ["CMD", "/opa", "version"]
       interval: 5s
       timeout: 5s
       retries: 10

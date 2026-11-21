@@ -25,8 +25,8 @@ Update this file after every task: status + evidence (exact command + output tai
 | ID | Sev | Phase | Status | Evidence |
 |---|---|---|---|---|
 | A4 | Critical | P0 | done* | commit 10d77aa — repo-side done; **token rotation pending (owner action)** |
-| A5 | High | P0 | in-progress* | deploy files + compose healthchecks written (`docker compose config` exit 0); **runtime verification blocked — Docker daemon down** (127.0.0.1:2375 refused) |
-| A6 | High | P0 | done* | commit f532839 — ci.yml + release.yml rewritten (no `|| true`, all actions SHA-pinned); every gate locally green; **compose job runtime pending Docker** |
+| A5 | High | P0 | done* | commit 03c1437 (+ cd6b80c, 415b12c, 3e6ccbf, d72996f) — warden-api CMD fixed; `warden-api` console script serves app (/readyz + /healthz 200 verified locally); Dockerfiles non-root + HEALTHCHECK; compose api+web healthchecks + `depends_on: service_healthy`; opa healthcheck fixed to `/opa version` (image is scratch-based, no wget); `docker compose up -d --build --wait` exit 0, all 7 services healthy; smoke: api /readyz 200, opa /health 200, web / 200 with findings dashboard. `docker compose down -v` clean. |
+| A6 | High | P0 | done* | commit f532839 — ci.yml + release.yml rewritten (no `|| true`, all actions SHA-pinned); every gate locally green; compose verified locally with Docker Desktop (`up --build --wait` exit 0, all 7 services healthy, smoke 200/200/200); **live CI run pending GitHub Actions runner allocation** |
 | A7 | High | P0 | done | commit 93b1540 — see Evidence log |
 | A8 (dup `default rule_ids`) | High | P0 | done | commits 0cdd465 + d4947b9 — `opa check --strict --v0-compatible` exit 0; `opa test` 10/10 (OPA 1.9.0); mutation red-proof 5/10 exit 2; `warden policy evaluate` malicious exit 1 / benign exit 0 |
 | Quick wins (cataloged in audit, assigned per phase spec) | — | P0 | open | — |
@@ -200,7 +200,7 @@ $ docker compose config --quiet          → exit 0
 $ yaml.safe_load(ci.yml | release.yml)   → parses; all actions SHA-pinned
 ```
 Workflow: 7 jobs (lint+type, pytest+redteam, OPA, repo-gates, gitleaks, web, compose up --wait + curl smoke). Release: per-artifact `cosign sign-blob` + `verify-blob`, `build --outdir dist`.
-Blocked: compose job runtime (Docker daemon down) — first CI run is the real gate.
+Blocked: compose job runtime — verified locally with Docker Desktop (`up --build --wait` exit 0, smoke 200/200/200); live CI run pending GitHub Actions runner allocation on this repo.
 
 ## Phase gates
 - P0 gate: CI demonstrably goes red — on a throwaway branch, break one lint/test/build/rego check at a time and show the failing runs; then phase-0 sign-off.
