@@ -38,9 +38,7 @@ def is_floating(spec: str) -> bool:
     if "<" in spec:
         return False
     # Compatible release ~=X.Y is effectively pinned to minor.
-    if "~=" in spec:
-        return False
-    return True
+    return "~=" not in spec
 
 
 def floating_deps(path: Path) -> list[str]:

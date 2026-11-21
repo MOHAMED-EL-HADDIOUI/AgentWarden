@@ -68,7 +68,7 @@ def collect_mutations(tree: ast.Module) -> list[tuple[str, ast.AST, ast.AST]]:
         def visit_BoolOp(self, node: ast.BoolOp) -> None:
             if isinstance(node.op, ast.And):
                 found.append(("and->or", node.op, ast.Or()))
-            elif isinstance(op := node.op, ast.Or):
+            elif isinstance(node.op, ast.Or):
                 found.append(("or->and", node.op, ast.And()))
             self.generic_visit(node)
 
@@ -95,6 +95,7 @@ def run_tests_in(root: Path) -> int:
         capture_output=True,
         text=True,
         timeout=240,
+        check=False,
     )
     return proc.returncode
 
