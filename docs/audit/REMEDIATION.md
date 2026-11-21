@@ -26,9 +26,9 @@ Update this file after every task: status + evidence (exact command + output tai
 |---|---|---|---|---|
 | A4 | Critical | P0 | done* | commit 10d77aa — repo-side done; **token rotation pending (owner action)** |
 | A5 | High | P0 | in-progress* | deploy files + compose healthchecks written (`docker compose config` exit 0); **runtime verification blocked — Docker daemon down** (127.0.0.1:2375 refused) |
-| A6 | High | P0 | open | — |
+| A6 | High | P0 | done* | commit f532839 — ci.yml + release.yml rewritten (no `|| true`, all actions SHA-pinned); every gate locally green; **compose job runtime pending Docker** |
 | A7 | High | P0 | done | commit 93b1540 — see Evidence log |
-| A8 (dup `default rule_ids`) | High | P0 | done* | commit 0cdd465 — partial: pack compile/eval verified on regopy 1.5.2; canonical `opa check --strict` + `opa test` BLOCKED (no trusted OPA binary; CI must gate — see T2 evidence) |
+| A8 (dup `default rule_ids`) | High | P0 | done | commits 0cdd465 + d4947b9 — `opa check --strict --v0-compatible` exit 0; `opa test` 10/10 (OPA 1.9.0); mutation red-proof 5/10 exit 2; `warden policy evaluate` malicious exit 1 / benign exit 0 |
 | Quick wins (cataloged in audit, assigned per phase spec) | — | P0 | open | — |
 
 ### P1 — Security core
@@ -43,8 +43,8 @@ Update this file after every task: status + evidence (exact command + output tai
 | ID | Sev | Phase | Status | Evidence |
 |---|---|---|---|---|
 | A9 | High | P2 | open | — |
-| A11 | High | P2 | open | — |
-| A12 | Medium | P2 | open | — |
+| A11 | High | P2 | done* | commit b1bddbf — per-payload attribution + caching (30 scans, ~27s vs 900/>300s); markdown `KeyError: 'rate'` crash fixed; 30/30 = 100%, exit 0; red-proof `--threshold 1.01` → exit 1 |
+| A12 | Medium | P2 | done* | commit 2ed6ac7 — `feed` kwarg added to AW-PKG-001/002/003/005/006, rule crashes now warn on stderr (2 regression tests); `.gitinject` typo fixed 71e352e. **Remaining: regex-only rules, `Evidence.line` unset, `confidence` hardcoded** |
 | A13 | Medium | P2 | open | — |
 | A8 (API/CLI → real OPA) | High | P2 | open | — |
 | B3 | Medium | P2 | open | — |
@@ -73,14 +73,14 @@ Update this file after every task: status + evidence (exact command + output tai
 | ID | Sev | Phase | Status | Evidence |
 |---|---|---|---|---|
 | A15 | Medium | P5 | open | — |
-| A16 | Medium | P5 | open | — |
+| A16 | Medium | P5 | done* | commit 668d3e8 — internal dep bounded `>=0.1.0.dev0,<0.2`; `check_deps.py` PASSED |
 | A17 | Low | P5 | open | — |
 | A18 | Low | P5 | open | — |
 
 ## Pre-flight (T0) — 2026-11-19
 - HEAD `53cef47` (matches audited); working tree clean except untracked `AGENTS.md` (intentional).
 - **Docker daemon DOWN** (`http://127.0.0.1:2375` refused) → T4 compose/image verification `blocked` unless Docker Desktop is started.
-- **OPA unavailable**: network unreliable; `opa_windows_amd64.exe` downloaded from the v1.22.4 release failed SHA-256 verification vs the release's `opa_linux_amd64.exe.sha256` pair and was deleted. `opa check --strict` / `opa test` cannot run locally → Rego verification (T2) marked `blocked` until OPA is reachable. Not fixable by assumption; CI must gate it (R0.5).
+- **OPA resolved**: v1.9.0 binaries downloaded and SHA-256-verified against the release `.sha256` (static asset for Linux `66fa66f3…`, `opa_windows_amd64.exe` `ea07eb41…`). Earlier failure was a wrong-asset comparison. Rego gates now run locally and in CI.
 
 ## Evidence log
 
@@ -137,6 +137,71 @@ $ python -m warden_cli.main scan fixtures/malicious --format sarif
 ```
 No more broken `.[dev]` install, no hardcoded `findings-count=0`, SARIF upload guarded to format=sarif, actions pinned by SHA (setup-python a26af…@v5, upload-sarif 941821…@v3), no `continue-on-error`. Monorepo-scoped (needs published wheels for external use — logged).
 
+### fix(A8) — Rego gates with real OPA (2026-11-19, updated)
+Red (OPA 1.9.0, checksum-verified):
+```
+$ opa check --strict policies/packs/owasp-mcp-top10
+rules.rego:125: rego_parse_error: unexpected identifier token (f.severity in [...])
+test_rules.rego:9: rego_parse_error: unexpected with keyword: expected "," or ")"
+```
+Root causes: the pack is Rego **v0** (`opa eval/check/test` on OPA 1.x need `--v0-compatible`); `in` needs `import future.keywords.in`; and `count(owasp.reasons with input as {...})` is a parse error — `with` cannot be a function argument.
+Deeper red (mutation test of the tests): flipping `decision == "deny"` to `== "allow"` still reported `PASS 10/10` — because `expr with input as X == "y"` binds `with` to the comparison and only checks truthiness.
+Fix commit d4947b9: bind-then-compare tests; `import future.keywords.in`; `--v0-compatible` added to `opa_client._eval_binary` and `warden policy test`.
+Green (OPA 1.9.0):
+```
+$ opa check --strict --v0-compatible policies/packs/owasp-mcp-top10   → exit 0
+$ opa test --v0-compatible policies/packs/owasp-mcp-top10             → PASS: 10/10, exit 0
+$ opa test --v0-compatible <copy with decision == "allow">            → PASS: 5/10 FAIL: 5/10, exit 2
+$ warden policy test                    → PASS: 10/10, exit 0
+$ warden policy evaluate fixtures/malicious → deny, exit 1
+$ warden policy evaluate fixtures/benign    → allow, exit 0
+$ opa eval (no --v0-compatible)         → exit 2  (why the flag is required)
+```
+Also green: `warden-core` pytest 84.30% (≥80).
+
+### fix(A12) — package rules were silently skipped (2026-11-19)
+Red (reproduced):
+```
+$ python -c "from warden_core.rules import all_rules; [r.check('x', file='f', feed=None) for r in all_rules()]"
+TypeError: AW_PKG_001.check() got an unexpected keyword argument 'feed'
+```
+`scanner.scan` passes `feed=` to every rule; AW-PKG-001/002/003/005/006 did not accept it → `TypeError` swallowed by `except Exception: continue` → those rules never fired. Honest red-team re-measure (each attack vs its own payload): **26/30 = 86.7% < 90%**.
+Fix commit 2ed6ac7: `feed: IntelFeed | None = None` on the five rules; rule failures now print a warning to stderr (silent skip = false green); two regression tests (`test_scanner_runs_package_rules`, `test_every_rule_accepts_scanner_call_signature`).
+Green: both tests pass; red-team 30/30 = 100%; core pytest 84.30%.
+
+### fix(A11) — red-team harness honest + fast (2026-11-19)
+Red: each of 30 attacks scanned all 30 payloads (900 subprocesses, >300 s) and credited cross-payload hits; the markdown report then crashed:
+```
+KeyError: 'rate'   (redteam.py:163, by_category entries carry total/detected only)
+```
+so `warden redteam --fixtures` never completed (exit 1 via traceback).
+Fix commit b1bddbf: fixtures mode probes each attack with **its own payload**, cached per payload (30 scans, ~27 s); `report["by_category"]` used for the markdown table.
+Green:
+```
+$ warden redteam --fixtures           → PASS 30/30, 100%, exit 0
+$ warden redteam --fixtures --format json → {"passed": true, "detection_rate": 1.0, "false_negatives": 0}
+$ warden redteam --fixtures --threshold 1.01 --format json → passed false, exit 1   (red-proof)
+```
+Measured before the fix, honestly: 86.7% (26/30) — FNs were RT-003/017/019/025, all AW-PKG-* (explained by A12).
+
+### fix(A6) — CI goes red on every failure class (2026-11-19)
+Red: `.github/workflows/ci.yml` ended every step with `|| true`; compose job was `up/sleep/ps/down` (no health gate). `release.yml` signed a `ghcr.io` image that is never built, with `|| true`, and `python -m build` wrote to `packages/*/dist` while the release globbed `dist/*.whl`.
+Fix commit f532839. Gates now run hard (no `|| true`, no `continue-on-error`):
+```
+$ ruff check packages/ scripts/          → All checks passed!
+$ mypy --strict packages/warden-core/src  → Success: no issues found in 15 source files
+$ pytest (core/api/gateway)              → 84.30% cov / 17 passed / 10 passed
+$ warden redteam --fixtures              → 100%, exit 0
+$ opa check --strict --v0-compatible     → exit 0
+$ python scripts/check_owasp_mapping.py  → PASSED — 31 label(s)
+$ python scripts/check_deps.py           → PASSED — 4 lockfiles, no floating deps
+$ python scripts/gen-rule-catalog.py --check → rule catalog up to date
+$ docker compose config --quiet          → exit 0
+$ yaml.safe_load(ci.yml | release.yml)   → parses; all actions SHA-pinned
+```
+Workflow: 7 jobs (lint+type, pytest+redteam, OPA, repo-gates, gitleaks, web, compose up --wait + curl smoke). Release: per-artifact `cosign sign-blob` + `verify-blob`, `build --outdir dist`.
+Blocked: compose job runtime (Docker daemon down) — first CI run is the real gate.
+
 ## Phase gates
 - P0 gate: CI demonstrably goes red — on a throwaway branch, break one lint/test/build/rego check at a time and show the failing runs; then phase-0 sign-off.
 - P1 gate: `uvicorn warden_api.main:app` + compose `--wait` green; new authz/chain tests fail-before/pass-after; paste tails.
@@ -146,4 +211,4 @@ No more broken `.[dev]` install, no hardcoded `findings-count=0`, SARIF upload g
 - P5 gate / CLOSEOUT: whole-audit checklist re-run; `docs/audit/CLOSEOUT.md` maps finding → commit → evidence.
 
 ## Awaiting approval
-Phase 0 spec (`.kiro/specs/phase-0-honest-ci/`): **requirements.md drafted** — no code until approved. Design and tasks come after separate approvals, per the charter.
+Phase 0 spec `.kiro/specs/phase-0-honest-ci/` (requirements, design, tasks) **approved**; execution in progress. Status: T1–T6 code/CI work committed; T6 evidence above; remaining Phase 0 = T7 (artifact untracking), T8 (docs reconcile), T9 (red-proof of CI), T10 (closeout). Next user decision needed: rotate the leaked token (A4) and start Docker Desktop for the compose job.
