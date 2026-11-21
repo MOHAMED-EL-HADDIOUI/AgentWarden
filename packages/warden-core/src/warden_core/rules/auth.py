@@ -72,7 +72,7 @@ class AW_AUTH_003(Rule):
             description="Env file with secrets is committed to the repository",
             owasp="MCP-01",
             severity=Severity.HIGH,
-            remediation="Remove .env from version control; add to .gitinject; use secret manager.",
+            remediation="Remove .env from version control; add to .gitignore; use secret manager.",
         )
 
     def check(self, text: str, file: str = "", feed: Any | None = None) -> list[Finding]:
