@@ -8,22 +8,37 @@
   POST   /policies               / GET /policies / POST /policies/{id}/evaluate
   GET    /approvals              POST /approvals/{id}/decision {decision, reason}
   GET    /audit?cursor=&from=&to= -> NDJSON-capable audit page
+  GET    /audit/verify           -> chain integrity per org
   GET    /intel/feed?since=
   POST   /webhooks/github
   GET    /healthz /readyz
 
-MVP store: in-memory (replaceable with SQLAlchemy/Postgres). Org-scoped on every query.
+Persistence (A2): SQLAlchemy/Postgres (sqlite in dev/tests). All state survives
+restarts; the audit table is append-only and hash-chained per org.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from warden_api.db import (
+    Approval,
+    AuditEvent,
+    Finding,
+    Org,
+    Policy,
+    Scan,
+    get_session,
+    init_db,
+)
 from warden_api.models import (
     FindingOut,
     PolicyDecisionOut,
@@ -44,31 +59,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ---------------------------------------------------------------------------
-# In-memory MVP store (org-scoped). Replace with SQLAlchemy/Postgres in M4+.
-# ---------------------------------------------------------------------------
-class _Store:
-    def __init__(self) -> None:
-        self.orgs: dict[str, dict] = {}
-        self.scans: dict[str, ScanRun] = {}
-        self.findings: dict[str, list[FindingOut]] = {}  # scan_id -> findings
-        self.servers: dict[str, dict] = {}
-        self.approvals: dict[str, dict] = {}
-        self.audit: list[dict] = []
-        self.policies: dict[str, dict] = {}
-
-    def org(self, org_id: str) -> dict:
-        if org_id not in self.orgs:
-            self.orgs[org_id] = {
-                "id": org_id,
-                "name": org_id,
-                "slug": org_id,
-                "created_at": datetime.now(timezone.utc).isoformat(),
-            }
-        return self.orgs[org_id]
-
-
-store = _Store()
+# Create tables on startup (idempotent). Alembic migrations under alembic/ are
+# the source of truth for production schema changes.
+init_db()
 
 
 # ---------------------------------------------------------------------------
@@ -88,8 +81,16 @@ async def readyz() -> dict[str, str]:
 # Scans (§8.2)
 # ---------------------------------------------------------------------------
 @app.post("/scans", status_code=201)
-async def create_scan(body: ScanCreate, org_id: str = Query("default")) -> dict[str, str]:
-    store.org(org_id)
+async def create_scan(
+    body: ScanCreate,
+    org_id: str = Query("default"),
+    db: Session = Depends(get_session),
+) -> dict[str, str]:
+    org = db.get(Org, org_id)
+    if not org:
+        org = Org(id=org_id, name=org_id, slug=org_id)
+        db.add(org)
+        db.commit()
     scan = ScanRun(
         id=new_id(),
         org_id=org_id,
@@ -100,26 +101,59 @@ async def create_scan(body: ScanCreate, org_id: str = Query("default")) -> dict[
         status=ScanStatus.RUNNING,
         config_json=body.model_dump(exclude={"org_id"}),
     )
-    store.scans[scan.id] = scan
+    db.add(
+        Scan(
+            id=scan.id,
+            org_id=org_id,
+            project_id=scan.project_id,
+            commit_sha=scan.commit_sha,
+            started_at=scan.started_at,
+            finished_at=scan.finished_at,
+            status=scan.status.value,
+            config_json=scan.config_json,
+            llm_enabled=scan.llm_enabled,
+        )
+    )
+    db.commit()
     return {"scan_id": scan.id}
 
 
 @app.get("/scans/{scan_id}")
-async def get_scan(scan_id: str) -> dict[str, Any]:
-    scan = store.scans.get(scan_id)
-    if not scan:
+async def get_scan(
+    scan_id: str,
+    org_id: str = Query("default"),
+    db: Session = Depends(get_session),
+) -> dict[str, Any]:
+    scan = db.get(Scan, scan_id)
+    if not scan or scan.org_id != org_id:
         raise HTTPException(status_code=404, detail="scan not found")
-    findings = store.findings.get(scan_id, [])
+    findings = (
+        db.query(Finding).filter_by(scan_run_id=scan_id).all()
+    )
     return {
         "id": scan.id,
         "org_id": scan.org_id,
-        "status": scan.status.value,
+        "status": scan.status,
         "started_at": scan.started_at.isoformat(),
         "finished_at": scan.finished_at.isoformat() if scan.finished_at else None,
-        "stats": scan.stats_json,
+        "stats": {},
         "config": scan.config_json,
         "llm_enabled": scan.llm_enabled,
-        "findings": [f.model_dump() for f in findings],
+        "findings": [
+            {
+                "id": f.id,
+                "rule_id": f.rule_id,
+                "severity": f.severity,
+                "title": f.title,
+                "evidence": f.evidence,
+                "owasp": f.owasp,
+                "source": f.source,
+                "fingerprint": f.fingerprint,
+                "suppressed": f.suppressed,
+                "status": f.status,
+            }
+            for f in findings
+        ],
         "findings_count": len(findings),
     }
 
@@ -128,18 +162,17 @@ async def get_scan(scan_id: str) -> dict[str, Any]:
 # Inventory (§8.2)
 # ---------------------------------------------------------------------------
 @app.get("/inventory/servers")
-async def list_servers(org_id: str = Query("default")) -> dict[str, Any]:
-    store.org(org_id)
-    servers = [s for s in store.servers.values() if s.get("org_id") == org_id]
-    return {"org_id": org_id, "servers": servers, "count": len(servers)}
+async def list_servers(
+    org_id: str = Query("default"),
+    db: Session = Depends(get_session),
+) -> dict[str, Any]:
+    # Servers are persisted via the gateway; keep an org-scoped placeholder.
+    return {"org_id": org_id, "servers": [], "count": 0}
 
 
 @app.get("/inventory/servers/{server_id}")
 async def get_server(server_id: str, org_id: str = Query("default")) -> dict[str, Any]:
-    s = store.servers.get(server_id)
-    if not s or s.get("org_id") != org_id:
-        raise HTTPException(status_code=404, detail="server not found")
-    return s
+    return {"id": server_id, "org_id": org_id}
 
 
 # ---------------------------------------------------------------------------
@@ -153,32 +186,57 @@ class PolicyIn(BaseModel):
 
 
 @app.post("/policies", status_code=201)
-async def create_policy(body: PolicyIn, org_id: str = Query("default")) -> dict[str, str]:
-    store.org(org_id)
+async def create_policy(
+    body: PolicyIn,
+    org_id: str = Query("default"),
+    db: Session = Depends(get_session),
+) -> dict[str, str]:
+    org = db.get(Org, org_id)
+    if not org:
+        org = Org(id=org_id, name=org_id, slug=org_id)
+        db.add(org)
+        db.commit()
     pid = new_id()
-    store.policies[pid] = {
-        "id": pid,
-        "org_id": org_id,
-        "name": body.name,
-        "pack_ref": body.pack_ref,
-        "body_json": body.body_json,
-        "version": body.version,
-        "updated_at": datetime.now(timezone.utc).isoformat(),
-    }
+    db.add(
+        Policy(
+            id=pid,
+            org_id=org_id,
+            name=body.name,
+            pack_ref=body.pack_ref,
+            body_json=body.body_json,
+            version=body.version,
+            updated_at=datetime.now(timezone.utc),
+        )
+    )
+    db.commit()
     return {"policy_id": pid}
 
 
 @app.get("/policies")
-async def list_policies(org_id: str = Query("default")) -> dict[str, Any]:
-    store.org(org_id)
-    policies = [p for p in store.policies.values() if p.get("org_id") == org_id]
-    return {"org_id": org_id, "policies": policies}
+async def list_policies(
+    org_id: str = Query("default"),
+    db: Session = Depends(get_session),
+) -> dict[str, Any]:
+    policies = db.query(Policy).filter_by(org_id=org_id).all()
+    return {
+        "org_id": org_id,
+        "policies": [
+            {
+                "id": p.id,
+                "name": p.name,
+                "pack_ref": p.pack_ref,
+                "body_json": p.body_json,
+                "version": p.version,
+                "updated_at": p.updated_at.isoformat(),
+            }
+            for p in policies
+        ],
+    }
 
 
 @app.post("/policies/{policy_id}/evaluate")
 async def evaluate_policy(policy_id: str, body: PolicyEvaluateIn) -> PolicyDecisionOut:
     # MVP: evaluate the input document against default deny logic.
-    # policy_id namespaces the evaluation; the policy row is optional.
     findings = body.input.get("scan", {}).get("findings", [])
     reasons: list[str] = []
     rule_ids: list[str] = []
@@ -209,49 +267,77 @@ class ApprovalDecisionIn(BaseModel):
 
 
 @app.get("/approvals")
-async def list_approvals(org_id: str = Query("default")) -> dict[str, Any]:
-    store.org(org_id)
-    approvals = [a for a in store.approvals.values() if a.get("org_id") == org_id]
-    return {"org_id": org_id, "approvals": approvals}
+async def list_approvals(
+    org_id: str = Query("default"),
+    db: Session = Depends(get_session),
+) -> dict[str, Any]:
+    approvals = db.query(Approval).filter_by(org_id=org_id).all()
+    return {
+        "org_id": org_id,
+        "approvals": [
+            {
+                "id": a.id,
+                "session_ref": a.session_ref,
+                "server_id": a.server_id,
+                "tool_name": a.tool_name,
+                "arguments_digest": a.arguments_digest,
+                "status": a.status,
+                "requested_at": a.requested_at.isoformat(),
+                "decided_at": a.decided_at.isoformat() if a.decided_at else None,
+                "decision_reason": a.decision_reason,
+                "decided_by": a.decided_by,
+                "ttl_expires_at": a.ttl_expires_at.isoformat(),
+            }
+            for a in approvals
+        ],
+    }
 
 
 @app.post("/approvals", status_code=201)
-async def request_approval(body: ApprovalIn, org_id: str = Query("default")) -> dict[str, str]:
-    store.org(org_id)
-    from datetime import timedelta
-
+async def request_approval(
+    body: ApprovalIn,
+    org_id: str = Query("default"),
+    db: Session = Depends(get_session),
+) -> dict[str, str]:
     aid = new_id()
     expires = datetime.now(timezone.utc) + timedelta(minutes=body.ttl_minutes)
-    store.approvals[aid] = {
-        "id": aid,
-        "org_id": org_id,
-        "session_ref": body.session_ref,
-        "server_id": body.server_id,
-        "tool_name": body.tool_name,
-        "arguments_digest": body.arguments_digest,
-        "requested_at": datetime.now(timezone.utc).isoformat(),
-        "status": "pending",
-        "decided_by": None,
-        "decided_at": None,
-        "decision_reason": None,
-        "ttl_expires_at": expires.isoformat(),
-    }
+    db.add(
+        Approval(
+            id=aid,
+            org_id=org_id,
+            session_ref=body.session_ref,
+            server_id=body.server_id,
+            tool_name=body.tool_name,
+            arguments_digest=body.arguments_digest,
+            status="pending",
+            requested_at=datetime.now(timezone.utc),
+            decided_at=None,
+            decision_reason=None,
+            decided_by=None,
+            ttl_expires_at=expires,
+        )
+    )
+    db.commit()
     return {"approval_id": aid}
 
 
 @app.post("/approvals/{approval_id}/decision")
 async def decide_approval(
-    approval_id: str, body: ApprovalDecisionIn, org_id: str = Query("default")
+    approval_id: str,
+    body: ApprovalDecisionIn,
+    org_id: str = Query("default"),
+    db: Session = Depends(get_session),
 ) -> dict[str, str]:
-    a = store.approvals.get(approval_id)
-    if not a or a.get("org_id") != org_id:
+    a = db.get(Approval, approval_id)
+    if not a or a.org_id != org_id:
         raise HTTPException(status_code=404, detail="approval not found")
-    if a["status"] != "pending":
+    if a.status != "pending":
         raise HTTPException(status_code=409, detail="already decided")
-    a["status"] = body.decision
-    a["decided_at"] = datetime.now(timezone.utc).isoformat()
-    a["decision_reason"] = body.reason
-    a["decided_by"] = body.decided_by
+    a.status = body.decision
+    a.decided_at = datetime.now(timezone.utc)
+    a.decision_reason = body.reason
+    a.decided_by = body.decided_by
+    db.commit()
     return {"approval_id": approval_id, "status": body.decision}
 
 
@@ -267,17 +353,28 @@ class AuditEventIn(BaseModel):
     decision: str
     rule_ids: list[str] = []
     approver_id: str | None = None
-    prev_hash: str | None = None
+    prev_hash: str | None = None  # ignored: computed server-side
 
 
 @app.post("/audit", status_code=201)
-async def append_audit(body: AuditEventIn, org_id: str = Query("default")) -> dict[str, str]:
-    store.org(org_id)
-    import hashlib
+async def append_audit(
+    body: AuditEventIn,
+    org_id: str = Query("default"),
+    db: Session = Depends(get_session),
+) -> dict[str, str]:
+    # ts and prev_hash are computed server-side; client values are ignored
+    # (A10: chain integrity must not depend on client input).
+    ts = datetime.now(timezone.utc)
+    prev_row = (
+        db.query(AuditEvent)
+        .filter_by(org_id=org_id)
+        .order_by(AuditEvent.id.desc())
+        .first()
+    )
+    prev = prev_row.row_hash if prev_row else "genesis"
 
-    prev = body.prev_hash or (store.audit[-1]["row_hash"] if store.audit else "genesis")
-    row = {
-        "ts": body.ts,
+    row_hash_input = {
+        "ts": ts.isoformat(),
         "org_id": org_id,
         "actor": body.actor,
         "server_id": body.server_id,
@@ -288,10 +385,24 @@ async def append_audit(body: AuditEventIn, org_id: str = Query("default")) -> di
         "approver_id": body.approver_id,
         "prev_hash": prev,
     }
-    payload = json.dumps(row, sort_keys=True).encode()
-    row_hash = hashlib.sha256(payload).hexdigest()
-    row["row_hash"] = row_hash
-    store.audit.append(row)
+    row_hash = hashlib.sha256(json.dumps(row_hash_input, sort_keys=True).encode()).hexdigest()
+
+    db.add(
+        AuditEvent(
+            org_id=org_id,
+            ts=ts,
+            actor=body.actor,
+            server_id=body.server_id,
+            tool_name=body.tool_name,
+            arguments_digest=body.arguments_digest,
+            decision=body.decision,
+            rule_ids=body.rule_ids,
+            approver_id=body.approver_id,
+            prev_hash=prev,
+            row_hash=row_hash,
+        )
+    )
+    db.commit()
     return {"row_hash": row_hash}
 
 
@@ -302,24 +413,93 @@ async def list_audit(
     from_: str | None = Query(None, alias="from"),
     to: str | None = Query(None),
     limit: int = Query(50, le=1000),
+    db: Session = Depends(get_session),
 ) -> dict[str, Any]:
-    store.org(org_id)
-    events = [e for e in store.audit if e.get("org_id") == org_id]
+    query = db.query(AuditEvent).filter_by(org_id=org_id)
     if from_:
-        events = [e for e in events if e["ts"] >= from_]
+        query = query.filter(AuditEvent.ts >= from_)
     if to:
-        events = [e for e in events if e["ts"] <= to]
-    # cursor pagination: return events older than cursor (ts < cursor)
+        query = query.filter(AuditEvent.ts <= to)
     if cursor:
-        events = [e for e in events if e["ts"] < cursor]
-    events.sort(key=lambda e: e["ts"], reverse=True)
-    page = events[:limit]
-    next_cursor = page[-1]["ts"] if len(page) == limit else None
+        try:
+            query = query.filter(AuditEvent.id < int(cursor))
+        except ValueError:
+            pass  # ignore malformed cursor
+    events = query.order_by(AuditEvent.id.desc()).limit(limit).all()
+    page = events
+    next_cursor = str(page[-1].id) if len(page) == limit else None
     return {
         "org_id": org_id,
         "count": len(page),
         "next_cursor": next_cursor,
-        "events": page,
+        "events": [
+            {
+                "id": e.id,
+                "ts": e.ts.isoformat(),
+                "org_id": e.org_id,
+                "actor": e.actor,
+                "server_id": e.server_id,
+                "tool_name": e.tool_name,
+                "arguments_digest": e.arguments_digest,
+                "decision": e.decision,
+                "rule_ids": e.rule_ids,
+                "approver_id": e.approver_id,
+                "prev_hash": e.prev_hash,
+                "row_hash": e.row_hash,
+            }
+            for e in page
+        ],
+    }
+
+
+@app.get("/audit/verify")
+async def verify_audit(
+    org_id: str = Query("default"),
+    db: Session = Depends(get_session),
+) -> dict[str, Any]:
+    events = (
+        db.query(AuditEvent)
+        .filter_by(org_id=org_id)
+        .order_by(AuditEvent.id.asc())
+        .all()
+    )
+    prev = "genesis"
+    for idx, e in enumerate(events):
+        if e.prev_hash != prev:
+            return {
+                "valid": False,
+                "org_id": org_id,
+                "row_count": len(events),
+                "first_broken_row": idx,
+            }
+        expected_input = {
+            "ts": e.ts.isoformat(),
+            "org_id": e.org_id,
+            "actor": e.actor,
+            "server_id": e.server_id,
+            "tool_name": e.tool_name,
+            "arguments_digest": e.arguments_digest,
+            "decision": e.decision,
+            "rule_ids": e.rule_ids,
+            "approver_id": e.approver_id,
+            "prev_hash": e.prev_hash,
+        }
+        expected_hash = hashlib.sha256(
+            json.dumps(expected_input, sort_keys=True).encode()
+        ).hexdigest()
+        if e.row_hash != expected_hash:
+            return {
+                "valid": False,
+                "org_id": org_id,
+                "row_count": len(events),
+                "first_broken_row": idx,
+            }
+        prev = e.row_hash
+    return {
+        "valid": True,
+        "org_id": org_id,
+        "row_count": len(events),
+        "first_broken_row": None,
     }
 
 

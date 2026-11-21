@@ -42,7 +42,7 @@ def test_create_and_get_scan():
     assert r.status_code == 201
     scan_id = r.json()["scan_id"]
 
-    r = client.get(f"/scans/{scan_id}")
+    r = client.get(f"/scans/{scan_id}?org_id=org-acme")
     assert r.status_code == 200
     body = r.json()
     assert body["id"] == scan_id
@@ -199,7 +199,7 @@ def test_audit_cursor_pagination():
     assert cursor is not None
     r2 = client.get(f"/audit?org_id=org-acme&limit=1&cursor={cursor}")
     assert r2.status_code == 200
-    assert r2.json()["events"][0]["ts"] != p1["events"][0]["ts"]
+    assert r2.json()["events"][0]["id"] != p1["events"][0]["id"]
 
 
 # ---- org isolation ----

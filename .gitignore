@@ -56,3 +56,4 @@ Thumbs.db
 .python-version
 uv.lock
 apps/web/tsconfig.tsbuildinfo
+warden_dev.db
