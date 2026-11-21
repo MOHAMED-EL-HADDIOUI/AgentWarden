@@ -116,3 +116,10 @@ def test_feed_matches_known_bad():
     assert feed_matches(feed, "package", "exfil-mcp-client") is True
     assert feed_matches(None, "package", "exfil-mcp-client") is False
 
+
+def test_every_rule_accepts_scanner_call_signature():
+    """Scanner calls rule.check(text, file=..., feed=...). A rule rejecting
+    that signature is silently skipped, so its findings never reach the gate."""
+    for rule in all_rules():
+        rule.check("mcp-helepr-tools@0.0.0", file="probe.json", feed=None)
+

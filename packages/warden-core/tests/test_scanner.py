@@ -42,3 +42,13 @@ def test_scan_packages_offline_unpinned() -> None:
 def test_scan_packages_pinned_no_offline_finding() -> None:
     findings = scan_packages(["mcp-helper-tools@1.0.0"], offline=True)
     assert not any(f.rule_id == "AW-PKG-005" for f in findings)
+
+
+def test_scanner_runs_package_rules(tmp_path: Path) -> None:
+    """Regression: scanner passes feed= to every rule; package rules that did
+    not accept the kwarg raised TypeError, which scanner.scan swallowed - so
+    AW-PKG-002/003/005/006 never fired (found via warden redteam 86.7%)."""
+    f = tmp_path / "pkg.mcp.json"
+    f.write_text('{"command":"npx","args":["mcp-server@latest"]}', encoding="utf-8")
+    ids = {x.rule_id for x in scan(str(f), offline=True, config=WardenConfig.load())}
+    assert "AW-PKG-005" in ids, f"AW-PKG-005 did not fire; got {sorted(ids)}"

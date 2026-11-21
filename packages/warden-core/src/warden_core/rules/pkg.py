@@ -25,7 +25,7 @@ class AW_PKG_001(Rule):
             remediation="Verify the package name and registry; pin to a published version.",
         )
 
-    def check(self, text: str, file: str = "") -> list[Finding]:
+    def check(self, text: str, file: str = "", feed: IntelFeed | None = None) -> list[Finding]:
         return []  # registry lookup done by registry client; placeholder static rule
 
 
@@ -42,7 +42,7 @@ class AW_PKG_002(Rule):
             remediation="Avoid brand-new, low-adoption MCP packages; verify authorship before use.",
         )
 
-    def check(self, text: str, file: str = "") -> list[Finding]:
+    def check(self, text: str, file: str = "", feed: IntelFeed | None = None) -> list[Finding]:
         findings: list[Finding] = []
         if "brand-new" in text or "0.0.0" in text:
             findings.append(
@@ -67,7 +67,7 @@ class AW_PKG_003(Rule):
             remediation="Verify the exact package name; typo-squatted names are a common supply-chain vector.",
         )
 
-    def check(self, text: str, file: str = "") -> list[Finding]:
+    def check(self, text: str, file: str = "", feed: IntelFeed | None = None) -> list[Finding]:
         findings: list[Finding] = []
         # typosquat heuristic: name contains a common MCP token plus a
         # transposition/mutation (e.g. helepr, heler, teh, mcp-sever)
@@ -153,7 +153,7 @@ class AW_PKG_005(Rule):
             remediation="Pin to an exact version (e.g. @1.2.3 or ==1.2.3); avoid @latest.",
         )
 
-    def check(self, text: str, file: str = "") -> list[Finding]:
+    def check(self, text: str, file: str = "", feed: IntelFeed | None = None) -> list[Finding]:
         findings: list[Finding] = []
         for m in FLOATING_VERSION.finditer(text):
             findings.append(
@@ -178,7 +178,7 @@ class AW_PKG_006(Rule):
             remediation="Remove postinstall/setup.py obfuscation; audit install scripts before use.",
         )
 
-    def check(self, text: str, file: str = "") -> list[Finding]:
+    def check(self, text: str, file: str = "", feed: IntelFeed | None = None) -> list[Finding]:
         findings: list[Finding] = []
         for m in POSTINSTALL.finditer(text):
             findings.append(

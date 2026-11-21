@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 from warden_core.config import WardenConfig
@@ -46,8 +47,13 @@ def scan(
                 continue
             try:
                 findings.extend(rule.check(text, file=str(cand), feed=feed))
-            except Exception:  # noqa: S112, BLE001 - rules must never crash the scanner
-                # Rules must never crash the scanner
+            except Exception as exc:  # noqa: BLE001 - rules must never crash the scanner
+                # A rule that raises is a rule that never reports: make it visible
+                # instead of silently dropping its findings (silent skip = false green).
+                print(
+                    f"warning: rule {rule.id} failed on {cand}: {type(exc).__name__}: {exc}",
+                    file=sys.stderr,
+                )
                 continue
 
     return findings
