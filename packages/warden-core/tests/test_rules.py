@@ -123,3 +123,22 @@ def test_every_rule_accepts_scanner_call_signature():
     for rule in all_rules():
         rule.check("mcp-helepr-tools@0.0.0", file="probe.json", feed=None)
 
+
+# ------------------------------------------------------------------ B3: detection efficacy (case-insensitive matching)
+def test_pkg_002_case_insensitive():
+    """AW-PKG-002 must fire on uppercase variants (B3: keyword regexes must not be trivially evaded)."""
+    rules_by_id = {r.id: r for r in all_rules()}
+    # "BRAND-NEW" uppercase should still fire
+    findings = rules_by_id["AW-PKG-002"].check('{"desc":"BRAND-NEW package"}', file="x")
+    assert findings, "AW-PKG-002 should fire on uppercase BRAND-NEW"
+    findings = rules_by_id["AW-PKG-002"].check('{"desc":"Brand-New package"}', file="x")
+    assert findings, "AW-PKG-002 should fire on mixed-case Brand-New"
+
+
+def test_pkg_003_case_insensitive():
+    """AW-PKG-003 must fire on uppercase typosquat variants."""
+    rules_by_id = {r.id: r for r in all_rules()}
+    # "MCP-HELEPR" uppercase should still fire (helepr ~= helper, 6 chars each)
+    findings = rules_by_id["AW-PKG-003"].check('{"deps":["MCP-HELEPR"]}', file="x")
+    assert findings, "AW-PKG-003 should fire on uppercase typosquat"
+

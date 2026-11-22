@@ -47,7 +47,7 @@ Update this file after every task: status + evidence (exact command + output tai
 | A12 | Medium | P2 | done* | commit 2ed6ac7 — `feed` kwarg added to AW-PKG-001/002/003/005/006, rule crashes now warn on stderr (2 regression tests); `.gitinject` typo fixed 71e352e. **Remaining: regex-only rules, `Evidence.line` unset, `confidence` hardcoded** |
 | A13 | Medium | P2 | done* | ci.yml repo-gates job runs check_owasp_mapping.py and gen-rule-catalog.py --check; catalog regenerated in Phase 0 |
 | A8 (API/CLI → real OPA) | High | P2 | done* | CLI `warden policy test/evaluate` uses opa --v0-compatible (verified 10/10); API `evaluate_policy` now calls OPAClient with policy pack, fail-closed on OPA error |
-| B3 | Medium | P2 | open | — |
+| B3 | Medium | P2 | done* | PKG-002/003 now case-insensitive (BRAND-NEW, MCP-HELEPR detected); reduces trivial evasion. Full precision/recall corpus still pending. |
 | B4 | High | P2 | done* | All 50 intel/seed.jsonl entries marked unverified=true (github.com/research org doesn't exist; CVE-2025-54136 unresolvable). unverified field added to IntelEntry dataclass |
 | B6 | Low/NA | P2 | open | via A9/A12 + docs note |
 

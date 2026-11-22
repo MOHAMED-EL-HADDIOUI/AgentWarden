@@ -44,7 +44,8 @@ class AW_PKG_002(Rule):
 
     def check(self, text: str, file: str = "", feed: IntelFeed | None = None) -> list[Finding]:
         findings: list[Finding] = []
-        if "brand-new" in text or "0.0.0" in text:
+        low = text.lower()
+        if "brand-new" in low or "0.0.0" in low:
             findings.append(
                 self.make_finding(
                     title="New/low-adoption package detected",
@@ -71,7 +72,7 @@ class AW_PKG_003(Rule):
         findings: list[Finding] = []
         # typosquat heuristic: name contains a common MCP token plus a
         # transposition/mutation (e.g. helepr, heler, teh, mcp-sever)
-        for m in re.finditer(r"mcp-[a-z-]{3,}", text):
+        for m in re.finditer(r"mcp-[a-z-]{3,}", text, re.IGNORECASE):
             name = m.group(0)
             if _looks_like_typosquat(name):
                 findings.append(
@@ -85,8 +86,8 @@ class AW_PKG_003(Rule):
 
 def _looks_like_typosquat(name: str) -> bool:
     """Crude typosquat signal: a known MCP token mutated by a transposition
-    or near-miss spelling (e.g. helepr, heler, mcp-sever)."""
-    core = name[len("mcp-"):]
+    or near-miss spelling (e.g. helepr, heler, mcp-sever). Case-insensitive."""
+    core = name[len("mcp-"):].lower()
     known = {"helper-tools", "helper", "server", "servers", "tools", "filesystem", "weather", "git"}
     for k in known:
         # one-char transposition/substitution: same length, >=80% overlap
