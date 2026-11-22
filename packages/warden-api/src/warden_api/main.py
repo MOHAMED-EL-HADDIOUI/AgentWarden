@@ -21,10 +21,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -49,12 +50,63 @@ from warden_api.models import (
     new_id,
 )
 
+
+# ---------------------------------------------------------------------------
+# Auth (A1): API key -> org mapping via WARDEN_API_KEYS (JSON object or
+# "key:org,key2:org2"). Presented as X-Warden-Api-Key or Authorization: Bearer.
+# When WARDEN_API_KEYS is unset, auth is disabled (dev mode) and org_id is
+# taken from the query param as before. Client-supplied org_id is validated
+# against the authenticated org, never trusted as a boundary.
+# ---------------------------------------------------------------------------
+def _api_keys() -> dict[str, str]:
+    raw = os.environ.get("WARDEN_API_KEYS", "").strip()
+    if not raw:
+        return {}
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError:
+        mapping: dict[str, str] = {}
+        for pair in raw.split(","):
+            if ":" in pair:
+                k, v = pair.split(":", 1)
+                mapping[k.strip()] = v.strip()
+        return mapping
+
+
+def _extract_key(request: Request) -> str | None:
+    auth = request.headers.get("authorization", "")
+    if auth.lower().startswith("bearer "):
+        return auth[len("bearer "):].strip()
+    return request.headers.get("x-warden-api-key")
+
+
+async def current_org(request: Request, org_id: str | None = Query(None)) -> str:
+    keys = _api_keys()
+    if keys:
+        key = _extract_key(request)
+        if not key:
+            raise HTTPException(status_code=401, detail="missing API key")
+        org = keys.get(key)
+        if not org:
+            raise HTTPException(status_code=401, detail="invalid API key")
+    else:
+        org = org_id or "default"
+    if org_id is not None and org_id != org:
+        raise HTTPException(status_code=403, detail="org_id does not match authenticated org")
+    return org
+
+
+# ---------------------------------------------------------------------------
+# CORS (A1): never combine wildcard origins with credentials.
+# ---------------------------------------------------------------------------
+_cors_origins = [o.strip() for o in os.environ.get("WARDEN_CORS_ORIGINS", "").split(",") if o.strip()]
+
 app = FastAPI(title="AgentWarden API", version="0.1.0.dev0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=_cors_origins,
+    allow_credentials=bool(_cors_origins),
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -83,17 +135,17 @@ async def readyz() -> dict[str, str]:
 @app.post("/scans", status_code=201)
 async def create_scan(
     body: ScanCreate,
-    org_id: str = Query("default"),
+    org: str = Depends(current_org),
     db: Session = Depends(get_session),
 ) -> dict[str, str]:
-    org = db.get(Org, org_id)
-    if not org:
-        org = Org(id=org_id, name=org_id, slug=org_id)
-        db.add(org)
+    db_org = db.get(Org, org)
+    if not db_org:
+        db_org = Org(id=org, name=org, slug=org)
+        db.add(db_org)
         db.commit()
     scan = ScanRun(
         id=new_id(),
-        org_id=org_id,
+        org_id=org,
         project_id=None,
         commit_sha=None,
         started_at=datetime.now(timezone.utc),
@@ -104,7 +156,7 @@ async def create_scan(
     db.add(
         Scan(
             id=scan.id,
-            org_id=org_id,
+            org_id=org,
             project_id=scan.project_id,
             commit_sha=scan.commit_sha,
             started_at=scan.started_at,
@@ -121,11 +173,11 @@ async def create_scan(
 @app.get("/scans/{scan_id}")
 async def get_scan(
     scan_id: str,
-    org_id: str = Query("default"),
+    org: str = Depends(current_org),
     db: Session = Depends(get_session),
 ) -> dict[str, Any]:
     scan = db.get(Scan, scan_id)
-    if not scan or scan.org_id != org_id:
+    if not scan or scan.org_id != org:
         raise HTTPException(status_code=404, detail="scan not found")
     findings = (
         db.query(Finding).filter_by(scan_run_id=scan_id).all()
@@ -163,16 +215,16 @@ async def get_scan(
 # ---------------------------------------------------------------------------
 @app.get("/inventory/servers")
 async def list_servers(
-    org_id: str = Query("default"),
+    org: str = Depends(current_org),
     db: Session = Depends(get_session),
 ) -> dict[str, Any]:
     # Servers are persisted via the gateway; keep an org-scoped placeholder.
-    return {"org_id": org_id, "servers": [], "count": 0}
+    return {"org_id": org, "servers": [], "count": 0}
 
 
 @app.get("/inventory/servers/{server_id}")
-async def get_server(server_id: str, org_id: str = Query("default")) -> dict[str, Any]:
-    return {"id": server_id, "org_id": org_id}
+async def get_server(server_id: str, org: str = Depends(current_org)) -> dict[str, Any]:
+    return {"id": server_id, "org_id": org}
 
 
 # ---------------------------------------------------------------------------
@@ -188,19 +240,19 @@ class PolicyIn(BaseModel):
 @app.post("/policies", status_code=201)
 async def create_policy(
     body: PolicyIn,
-    org_id: str = Query("default"),
+    org: str = Depends(current_org),
     db: Session = Depends(get_session),
 ) -> dict[str, str]:
-    org = db.get(Org, org_id)
-    if not org:
-        org = Org(id=org_id, name=org_id, slug=org_id)
-        db.add(org)
+    db_org = db.get(Org, org)
+    if not db_org:
+        db_org = Org(id=org, name=org, slug=org)
+        db.add(db_org)
         db.commit()
     pid = new_id()
     db.add(
         Policy(
             id=pid,
-            org_id=org_id,
+            org_id=org,
             name=body.name,
             pack_ref=body.pack_ref,
             body_json=body.body_json,
@@ -214,12 +266,12 @@ async def create_policy(
 
 @app.get("/policies")
 async def list_policies(
-    org_id: str = Query("default"),
+    org: str = Depends(current_org),
     db: Session = Depends(get_session),
 ) -> dict[str, Any]:
-    policies = db.query(Policy).filter_by(org_id=org_id).all()
+    policies = db.query(Policy).filter_by(org_id=org).all()
     return {
-        "org_id": org_id,
+        "org_id": org,
         "policies": [
             {
                 "id": p.id,
@@ -268,12 +320,12 @@ class ApprovalDecisionIn(BaseModel):
 
 @app.get("/approvals")
 async def list_approvals(
-    org_id: str = Query("default"),
+    org: str = Depends(current_org),
     db: Session = Depends(get_session),
 ) -> dict[str, Any]:
-    approvals = db.query(Approval).filter_by(org_id=org_id).all()
+    approvals = db.query(Approval).filter_by(org_id=org).all()
     return {
-        "org_id": org_id,
+        "org_id": org,
         "approvals": [
             {
                 "id": a.id,
@@ -296,7 +348,7 @@ async def list_approvals(
 @app.post("/approvals", status_code=201)
 async def request_approval(
     body: ApprovalIn,
-    org_id: str = Query("default"),
+    org: str = Depends(current_org),
     db: Session = Depends(get_session),
 ) -> dict[str, str]:
     aid = new_id()
@@ -304,7 +356,7 @@ async def request_approval(
     db.add(
         Approval(
             id=aid,
-            org_id=org_id,
+            org_id=org,
             session_ref=body.session_ref,
             server_id=body.server_id,
             tool_name=body.tool_name,
@@ -325,11 +377,11 @@ async def request_approval(
 async def decide_approval(
     approval_id: str,
     body: ApprovalDecisionIn,
-    org_id: str = Query("default"),
+    org: str = Depends(current_org),
     db: Session = Depends(get_session),
 ) -> dict[str, str]:
     a = db.get(Approval, approval_id)
-    if not a or a.org_id != org_id:
+    if not a or a.org_id != org:
         raise HTTPException(status_code=404, detail="approval not found")
     if a.status != "pending":
         raise HTTPException(status_code=409, detail="already decided")
@@ -359,7 +411,7 @@ class AuditEventIn(BaseModel):
 @app.post("/audit", status_code=201)
 async def append_audit(
     body: AuditEventIn,
-    org_id: str = Query("default"),
+    org: str = Depends(current_org),
     db: Session = Depends(get_session),
 ) -> dict[str, str]:
     # ts and prev_hash are computed server-side; client values are ignored
@@ -367,7 +419,7 @@ async def append_audit(
     ts = datetime.now(timezone.utc)
     prev_row = (
         db.query(AuditEvent)
-        .filter_by(org_id=org_id)
+        .filter_by(org_id=org)
         .order_by(AuditEvent.id.desc())
         .first()
     )
@@ -375,7 +427,7 @@ async def append_audit(
 
     row_hash_input = {
         "ts": ts.isoformat(),
-        "org_id": org_id,
+        "org_id": org,
         "actor": body.actor,
         "server_id": body.server_id,
         "tool_name": body.tool_name,
@@ -389,7 +441,7 @@ async def append_audit(
 
     db.add(
         AuditEvent(
-            org_id=org_id,
+            org_id=org,
             ts=ts,
             actor=body.actor,
             server_id=body.server_id,
@@ -408,14 +460,14 @@ async def append_audit(
 
 @app.get("/audit")
 async def list_audit(
-    org_id: str = Query("default"),
+    org: str = Depends(current_org),
     cursor: str | None = Query(None),
     from_: str | None = Query(None, alias="from"),
     to: str | None = Query(None),
     limit: int = Query(50, le=1000),
     db: Session = Depends(get_session),
 ) -> dict[str, Any]:
-    query = db.query(AuditEvent).filter_by(org_id=org_id)
+    query = db.query(AuditEvent).filter_by(org_id=org)
     if from_:
         query = query.filter(AuditEvent.ts >= from_)
     if to:
@@ -429,7 +481,7 @@ async def list_audit(
     page = events
     next_cursor = str(page[-1].id) if len(page) == limit else None
     return {
-        "org_id": org_id,
+        "org_id": org,
         "count": len(page),
         "next_cursor": next_cursor,
         "events": [
@@ -454,12 +506,12 @@ async def list_audit(
 
 @app.get("/audit/verify")
 async def verify_audit(
-    org_id: str = Query("default"),
+    org: str = Depends(current_org),
     db: Session = Depends(get_session),
 ) -> dict[str, Any]:
     events = (
         db.query(AuditEvent)
-        .filter_by(org_id=org_id)
+        .filter_by(org_id=org)
         .order_by(AuditEvent.id.asc())
         .all()
     )
@@ -468,7 +520,7 @@ async def verify_audit(
         if e.prev_hash != prev:
             return {
                 "valid": False,
-                "org_id": org_id,
+                "org_id": org,
                 "row_count": len(events),
                 "first_broken_row": idx,
             }
@@ -490,14 +542,14 @@ async def verify_audit(
         if e.row_hash != expected_hash:
             return {
                 "valid": False,
-                "org_id": org_id,
+                "org_id": org,
                 "row_count": len(events),
                 "first_broken_row": idx,
             }
         prev = e.row_hash
     return {
         "valid": True,
-        "org_id": org_id,
+        "org_id": org,
         "row_count": len(events),
         "first_broken_row": None,
     }
