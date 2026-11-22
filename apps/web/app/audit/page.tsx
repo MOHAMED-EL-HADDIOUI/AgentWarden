@@ -1,44 +1,113 @@
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+"use client"
 
-const events = [
-  { ts: "2026-11-17T10:00:00Z", actor: "alice", server: "billing-exporter", tool: "shell", decision: "deny", rule_ids: ["AW-PERM-003"], hash: "a1b2...c3d4" },
-  { ts: "2026-11-17T09:45:00Z", actor: "bob", server: "weather", tool: "get_weather", decision: "allow", rule_ids: [], hash: "e5f6...a7b8" },
-]
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import Button from "@/components/ui/button"
+import { getAudit } from "@/lib/api"
+import { useEffect, useState } from "react"
 
 export default function Audit() {
+  const [events, setEvents] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  async function loadData() {
+    try {
+      setLoading(true)
+      setError(null)
+      const data = await getAudit()
+      setEvents(Array.isArray(data) ? data : [])
+    } catch (err: any) {
+      setError(err.message || "Failed to load audit events")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function exportNDJSON() {
+    try {
+      const data = await getAudit()
+      const arr = Array.isArray(data) ? data : []
+      const ndjson = arr.map((e) => JSON.stringify(e)).join("\n")
+      const blob = new Blob([ndjson], { type: "application/x-ndjson" })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = "warden-audit.ndjson"
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+    } catch (err: any) {
+      setError(err.message || "Failed to export audit log")
+    }
+  }
+
+  useEffect(() => {
+    loadData()
+  }, [])
+
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Audit</h1>
       <p className="text-muted-foreground">Searchable, cursor-paginated, exportable audit log.</p>
       <div className="flex gap-2">
-        <button className="px-4 py-2 bg-primary text-primary-foreground rounded-md text-sm">Export NDJSON</button>
+        <Button
+          onClick={exportNDJSON}
+          className="px-4 py-2 bg-primary text-primary-foreground rounded-md text-sm hover:bg-primary/90"
+        >
+          Export NDJSON
+        </Button>
       </div>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Timestamp</TableHead>
-            <TableHead>Actor</TableHead>
-            <TableHead>Server</TableHead>
-            <TableHead>Tool</TableHead>
-            <TableHead>Decision</TableHead>
-            <TableHead>Rule IDs</TableHead>
-            <TableHead>Row Hash</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {events.map((e) => (
-            <TableRow key={e.hash}>
-              <TableCell className="text-xs font-mono text-muted-foreground">{e.ts}</TableCell>
-              <TableCell>{e.actor}</TableCell>
-              <TableCell>{e.server}</TableCell>
-              <TableCell className="text-xs font-mono">{e.tool}</TableCell>
-              <TableCell className={`font-medium ${e.decision === "deny" ? "text-destructive" : "text-green-600"}`}>{e.decision}</TableCell>
-              <TableCell className="text-xs text-muted-foreground font-mono">{e.rule_ids.join(", ") || "-"}</TableCell>
-              <TableCell className="text-xs font-mono text-muted-foreground">{e.hash}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      {loading ? (
+        <div className="rounded-xl border border-border bg-card p-6">
+          <div className="text-center py-10 text-muted-foreground">Loading audit log…</div>
+        </div>
+      ) : error ? (
+        <div className="rounded-xl border border-border bg-card p-6">
+          <div className="text-center py-10">
+            <p className="text-destructive">{error}</p>
+            <button
+              onClick={() => window.location.reload()}
+              className="mt-4 px-4 py-2 bg-primary text-primary-foreground rounded-md text-sm hover:bg-primary/90"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      ) : (
+        events.length === 0 ? (
+          <div className="rounded-xl border border-border bg-card p-6">
+            <div className="text-center py-10 text-muted-foreground">No audit events.</div>
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Timestamp</TableHead>
+                <TableHead>Actor</TableHead>
+                <TableHead>Server</TableHead>
+                <TableHead>Tool</TableHead>
+                <TableHead>Decision</TableHead>
+                <TableHead>Rule IDs</TableHead>
+                <TableHead>Row Hash</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {events.map((e) => (
+                <TableRow key={e.row_hash || e.id}>
+                  <TableCell className="text-xs font-mono text-muted-foreground">{e.ts}</TableCell>
+                  <TableCell>{e.actor}</TableCell>
+                  <TableCell>{e.server}</TableCell>
+                  <TableCell className="text-xs font-mono">{e.tool}</TableCell>
+                  <TableCell className={`font-medium ${e.decision === "deny" ? "text-destructive" : "text-green-600"}`}>{e.decision}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground font-mono">{e.rule_ids?.join(", ") || "-"}</TableCell>
+                  <TableCell className="text-xs font-mono text-muted-foreground">{e.row_hash}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )
+      )}
     </div>
   )
 }

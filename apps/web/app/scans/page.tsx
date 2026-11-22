@@ -1,40 +1,83 @@
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+"use client"
 
-const scans = [
-  { id: "scan-abc123", commit: "a1b2c3d", status: "done", findings: 6, duration: "2.4s", llm: false },
-  { id: "scan-def456", commit: "e5f6a7b", status: "done", findings: 2, duration: "1.1s", llm: false },
-  { id: "scan-ghi789", commit: "d9e0f1a", status: "running", findings: 0, duration: "-", llm: true },
-]
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { getScans } from "@/lib/api"
+import { useEffect, useState } from "react"
 
 export default function Scans() {
+  const [scans, setScans] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  async function loadData() {
+    try {
+      setLoading(true)
+      setError(null)
+      const data = await getScans()
+      setScans(Array.isArray(data) ? data : [])
+    } catch (err: any) {
+      setError(err.message || "Failed to load scans")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadData()
+  }, [])
+
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Scans</h1>
       <p className="text-muted-foreground">Scan history with filterable findings and evidence viewer.</p>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Scan ID</TableHead>
-            <TableHead>Commit</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Findings</TableHead>
-            <TableHead>Duration</TableHead>
-            <TableHead>LLM</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {scans.map((s) => (
-            <TableRow key={s.id}>
-              <TableCell className="font-mono text-xs">{s.id}</TableCell>
-              <TableCell className="text-xs font-mono text-muted-foreground">{s.commit}</TableCell>
-              <TableCell>{s.status === "done" ? "✅ Done" : "🔄 Running"}</TableCell>
-              <TableCell>{s.findings}</TableCell>
-              <TableCell className="text-muted-foreground">{s.duration}</TableCell>
-              <TableCell className="text-muted-foreground">{String(s.llm)}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      {loading ? (
+        <div className="rounded-xl border border-border bg-card p-6">
+          <div className="text-center py-10 text-muted-foreground">Loading scans…</div>
+        </div>
+      ) : error ? (
+        <div className="rounded-xl border border-border bg-card p-6">
+          <div className="text-center py-10">
+            <p className="text-destructive">{error}</p>
+            <button
+              onClick={() => window.location.reload()}
+              className="mt-4 px-4 py-2 bg-primary text-primary-foreground rounded-md text-sm hover:bg-primary/90"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      ) : (
+        scans.length === 0 ? (
+          <div className="rounded-xl border border-border bg-card p-6">
+            <div className="text-center py-10 text-muted-foreground">No scans found.</div>
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Scan ID</TableHead>
+                <TableHead>Commit</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Findings</TableHead>
+                <TableHead>Duration</TableHead>
+                <TableHead>LLM</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {scans.map((s) => (
+                <TableRow key={s.id}>
+                  <TableCell className="font-mono text-xs">{s.id}</TableCell>
+                  <TableCell className="text-xs font-mono text-muted-foreground">{s.commit}</TableCell>
+                  <TableCell>{s.status === "done" ? "Done" : s.status === "running" ? "Running" : s.status}</TableCell>
+                  <TableCell>{s.findings ?? 0}</TableCell>
+                  <TableCell className="text-muted-foreground">{s.duration ?? "-"}</TableCell>
+                  <TableCell className="text-muted-foreground">{String(s.llm ?? false)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )
+      )}
     </div>
   )
 }
