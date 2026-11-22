@@ -25,6 +25,7 @@ class IntelEntry:
     tags: list[str] = field(default_factory=list)
     ecosystem: str | None = None
     name: str | None = None
+    unverified: bool = False
 
     def __post_init__(self) -> None:
         if self.value is None and self.name is not None:
