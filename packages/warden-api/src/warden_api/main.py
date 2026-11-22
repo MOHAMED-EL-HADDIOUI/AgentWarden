@@ -47,6 +47,7 @@ from warden_api.models import (
     ScanStatus,
     new_id,
 )
+from warden_core.opa_client import OPAClient
 
 
 # ---------------------------------------------------------------------------
@@ -285,18 +286,37 @@ async def list_policies(
 
 
 @app.post("/policies/{policy_id}/evaluate")
-async def evaluate_policy(policy_id: str, body: PolicyEvaluateIn) -> PolicyDecisionOut:
-    # MVP: evaluate the input document against default deny logic.
-    findings = body.input.get("scan", {}).get("findings", [])
-    reasons: list[str] = []
-    rule_ids: list[str] = []
-    for f in findings:
-        sev = str(f.get("severity", "")).upper()
-        if sev in ("CRITICAL", "HIGH"):
-            reasons.append(f"{f.get('rule_id')}: {f.get('title')}")
-            rule_ids.append(str(f.get("rule_id")))
-    decision = "deny" if reasons else "allow"
-    return PolicyDecisionOut(decision=decision, reasons=reasons, rule_ids=rule_ids)
+async def evaluate_policy(
+    policy_id: str,
+    body: PolicyEvaluateIn,
+    db: Session = Depends(get_session),  # noqa: B008
+) -> PolicyDecisionOut:
+    # Evaluate the input document against the policy's Rego pack via OPA.
+    # Fail closed (deny) if the policy is missing or OPA is unreachable.
+    policy = db.get(Policy, policy_id)
+    if policy is None:
+        return PolicyDecisionOut(
+            decision="deny",
+            reasons=[f"policy {policy_id} not found"],
+            rule_ids=[],
+        )
+
+    pack_ref = policy.pack_ref or "policies/packs/owasp-mcp-top10"
+    client = OPAClient(bundle_path=pack_ref)
+    try:
+        result = client.evaluate(body.input, policy_path="data.warden.tool_policy")
+    except Exception:  # noqa: BLE001 - OPA unreachable -> fail closed
+        return PolicyDecisionOut(
+            decision="deny",
+            reasons=[f"OPA unavailable for pack {pack_ref}"],
+            rule_ids=[],
+        )
+
+    return PolicyDecisionOut(
+        decision=str(result["decision"]),
+        reasons=list(result["reasons"]),
+        rule_ids=list(result["rule_ids"]),
+    )
 
 
 # ---------------------------------------------------------------------------

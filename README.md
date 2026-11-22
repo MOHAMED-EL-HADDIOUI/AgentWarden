@@ -12,8 +12,7 @@
 ```bash
 git clone https://github.com/wardensecurity/agentwarden.git
 cd agentwarden
-pip install -e packages/warden-core
-pip install -e packages/warden-cli
+pip install -e packages/warden-core -e packages/warden-cli -e packages/warden-api -e packages/warden-gateway
 ```
 
 ## 2. Scan

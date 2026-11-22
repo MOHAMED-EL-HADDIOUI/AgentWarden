@@ -23,7 +23,7 @@ The platform has five actors: platform/security engineer, MCP server author, SRE
 | GitHub Action  | <------------> |   warden-api   | <-----------> |    OPA (Rego)  |
 +----------------+  (webhooks)   +----------------+               +----------------+
         |                               |
-        | scan results                  | REST /api/v1
+        | scan results                  | REST (root-level routes)
         v                               v
 +----------------+              +----------------+      PG        +----------------+
 |   Dashboard    | <-----------> |  Next.js web   | <-----------> |  PostgreSQL    |

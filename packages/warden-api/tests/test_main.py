@@ -85,8 +85,32 @@ def test_create_and_list_policy():
     assert any(p["id"] == pid for p in r.json()["policies"])
 
 
-def test_policy_evaluate_deny():
-    r = client.post("/policies/p1/evaluate", json={
+def test_policy_evaluate_deny(monkeypatch):
+    from warden_core.opa_client import OPAClient
+
+    def fake_evaluate(self, input_doc, policy_path="data.warden.owasp"):
+        return {
+            "decision": "deny",
+            "reasons": ["AW-TOOL-001: callback url"],
+            "rule_ids": ["AW-TOOL-001"],
+        }
+
+    monkeypatch.setattr(OPAClient, "evaluate", fake_evaluate)
+
+    # Create a policy first
+    r = client.post(
+        "/policies?org_id=org-acme",
+        json={
+            "name": "owasp-mcp-top10",
+            "pack_ref": "policies/packs/owasp-mcp-top10",
+            "body_json": {},
+            "version": "2.0.0",
+        },
+    )
+    assert r.status_code == 201
+    pid = r.json()["policy_id"]
+
+    r = client.post(f"/policies/{pid}/evaluate", json={
         "subject_type": "server",
         "subject_id": "s1",
         "input": {
@@ -103,8 +127,32 @@ def test_policy_evaluate_deny():
     assert "AW-TOOL-001" in body["rule_ids"]
 
 
-def test_policy_evaluate_allow():
-    r = client.post("/policies/p1/evaluate", json={
+def test_policy_evaluate_allow(monkeypatch):
+    from warden_core.opa_client import OPAClient
+
+    def fake_evaluate(self, input_doc, policy_path="data.warden.owasp"):
+        return {
+            "decision": "allow",
+            "reasons": [],
+            "rule_ids": [],
+        }
+
+    monkeypatch.setattr(OPAClient, "evaluate", fake_evaluate)
+
+    # Create a policy first
+    r = client.post(
+        "/policies?org_id=org-acme",
+        json={
+            "name": "owasp-mcp-top10",
+            "pack_ref": "policies/packs/owasp-mcp-top10",
+            "body_json": {},
+            "version": "2.0.0",
+        },
+    )
+    assert r.status_code == 201
+    pid = r.json()["policy_id"]
+
+    r = client.post(f"/policies/{pid}/evaluate", json={
         "subject_type": "server",
         "subject_id": "s1",
         "input": {
@@ -117,6 +165,24 @@ def test_policy_evaluate_allow():
     })
     assert r.status_code == 200
     assert r.json()["decision"] == "allow"
+
+
+def test_policy_evaluate_policy_not_found():
+    r = client.post("/policies/nonexistent-policy/evaluate", json={
+        "subject_type": "server",
+        "subject_id": "s1",
+        "input": {
+            "scan": {
+                "findings": [
+                    {"rule_id": "AW-TOOL-001", "severity": "HIGH", "title": "callback url"}
+                ]
+            }
+        },
+    })
+    assert r.status_code == 200
+    body = r.json()
+    assert body["decision"] == "deny"
+    assert "not found" in body["reasons"][0]
 
 
 # ---- approvals ----
