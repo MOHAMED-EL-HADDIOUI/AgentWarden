@@ -42,7 +42,7 @@ Update this file after every task: status + evidence (exact command + output tai
 ### P2 — Detection integrity
 | ID | Sev | Phase | Status | Evidence |
 |---|---|---|---|---|
-| A9 | High | P2 | open | — |
+| A9 | High | P2 | done* | commit 16305f5 — ignore list honored (rule+path suppression); offline mode skips network_required rules; config used (offline default, ignore); directory pruning (node_modules/.venv/.git); registry network error ≠ not found (AW-PKG-001 only on confirmed 404); ecosystem detection (@ → npm, else PyPI); Rule.network_required attribute |
 | A11 | High | P2 | done* | commit b1bddbf — per-payload attribution + caching (30 scans, ~27s vs 900/>300s); markdown `KeyError: 'rate'` crash fixed; 30/30 = 100%, exit 0; red-proof `--threshold 1.01` → exit 1 |
 | A12 | Medium | P2 | done* | commit 2ed6ac7 — `feed` kwarg added to AW-PKG-001/002/003/005/006, rule crashes now warn on stderr (2 regression tests); `.gitinject` typo fixed 71e352e. **Remaining: regex-only rules, `Evidence.line` unset, `confidence` hardcoded** |
 | A13 | Medium | P2 | open | — |
