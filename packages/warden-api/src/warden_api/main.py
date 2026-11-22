@@ -29,7 +29,6 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-
 from warden_api.db import (
     Approval,
     AuditEvent,
@@ -41,7 +40,6 @@ from warden_api.db import (
     init_db,
 )
 from warden_api.models import (
-    FindingOut,
     PolicyDecisionOut,
     PolicyEvaluateIn,
     ScanCreate,
@@ -136,7 +134,7 @@ async def readyz() -> dict[str, str]:
 async def create_scan(
     body: ScanCreate,
     org: str = Depends(current_org),
-    db: Session = Depends(get_session),
+    db: Session = Depends(get_session),  # noqa: B008
 ) -> dict[str, str]:
     db_org = db.get(Org, org)
     if not db_org:
@@ -174,7 +172,7 @@ async def create_scan(
 async def get_scan(
     scan_id: str,
     org: str = Depends(current_org),
-    db: Session = Depends(get_session),
+    db: Session = Depends(get_session),  # noqa: B008
 ) -> dict[str, Any]:
     scan = db.get(Scan, scan_id)
     if not scan or scan.org_id != org:
@@ -216,7 +214,7 @@ async def get_scan(
 @app.get("/inventory/servers")
 async def list_servers(
     org: str = Depends(current_org),
-    db: Session = Depends(get_session),
+    db: Session = Depends(get_session),  # noqa: B008
 ) -> dict[str, Any]:
     # Servers are persisted via the gateway; keep an org-scoped placeholder.
     return {"org_id": org, "servers": [], "count": 0}
@@ -241,7 +239,7 @@ class PolicyIn(BaseModel):
 async def create_policy(
     body: PolicyIn,
     org: str = Depends(current_org),
-    db: Session = Depends(get_session),
+    db: Session = Depends(get_session),  # noqa: B008
 ) -> dict[str, str]:
     db_org = db.get(Org, org)
     if not db_org:
@@ -267,7 +265,7 @@ async def create_policy(
 @app.get("/policies")
 async def list_policies(
     org: str = Depends(current_org),
-    db: Session = Depends(get_session),
+    db: Session = Depends(get_session),  # noqa: B008
 ) -> dict[str, Any]:
     policies = db.query(Policy).filter_by(org_id=org).all()
     return {
@@ -321,7 +319,7 @@ class ApprovalDecisionIn(BaseModel):
 @app.get("/approvals")
 async def list_approvals(
     org: str = Depends(current_org),
-    db: Session = Depends(get_session),
+    db: Session = Depends(get_session),  # noqa: B008
 ) -> dict[str, Any]:
     approvals = db.query(Approval).filter_by(org_id=org).all()
     return {
@@ -349,7 +347,7 @@ async def list_approvals(
 async def request_approval(
     body: ApprovalIn,
     org: str = Depends(current_org),
-    db: Session = Depends(get_session),
+    db: Session = Depends(get_session),  # noqa: B008
 ) -> dict[str, str]:
     aid = new_id()
     expires = datetime.now(timezone.utc) + timedelta(minutes=body.ttl_minutes)
@@ -378,7 +376,7 @@ async def decide_approval(
     approval_id: str,
     body: ApprovalDecisionIn,
     org: str = Depends(current_org),
-    db: Session = Depends(get_session),
+    db: Session = Depends(get_session),  # noqa: B008
 ) -> dict[str, str]:
     a = db.get(Approval, approval_id)
     if not a or a.org_id != org:
@@ -412,7 +410,7 @@ class AuditEventIn(BaseModel):
 async def append_audit(
     body: AuditEventIn,
     org: str = Depends(current_org),
-    db: Session = Depends(get_session),
+    db: Session = Depends(get_session),  # noqa: B008
 ) -> dict[str, str]:
     # ts and prev_hash are computed server-side; client values are ignored
     # (A10: chain integrity must not depend on client input).
@@ -465,7 +463,7 @@ async def list_audit(
     from_: str | None = Query(None, alias="from"),
     to: str | None = Query(None),
     limit: int = Query(50, le=1000),
-    db: Session = Depends(get_session),
+    db: Session = Depends(get_session),  # noqa: B008
 ) -> dict[str, Any]:
     query = db.query(AuditEvent).filter_by(org_id=org)
     if from_:
@@ -507,7 +505,7 @@ async def list_audit(
 @app.get("/audit/verify")
 async def verify_audit(
     org: str = Depends(current_org),
-    db: Session = Depends(get_session),
+    db: Session = Depends(get_session),  # noqa: B008
 ) -> dict[str, Any]:
     events = (
         db.query(AuditEvent)

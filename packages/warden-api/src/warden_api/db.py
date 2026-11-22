@@ -7,16 +7,16 @@ Postgres in production/compose, sqlite in tests/local dev.
 from __future__ import annotations
 
 import os
+from collections.abc import Generator
 from datetime import datetime, timezone
-from typing import Generator
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     Column,
     DateTime,
     ForeignKey,
     Integer,
-    JSON,
     String,
     Text,
     create_engine,

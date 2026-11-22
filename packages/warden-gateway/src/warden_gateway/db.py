@@ -9,14 +9,13 @@ same hash-chained audit table.
 from __future__ import annotations
 
 import os
-from datetime import datetime, timezone
-from typing import Generator
+from collections.abc import Generator
 
 from sqlalchemy import (
+    JSON,
     Column,
     DateTime,
     Integer,
-    JSON,
     String,
     create_engine,
 )

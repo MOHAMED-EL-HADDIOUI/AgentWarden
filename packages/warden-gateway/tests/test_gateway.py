@@ -6,9 +6,8 @@ when unavailable. Tests inject fakes so they run without infra.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-
 import json
+from datetime import datetime, timedelta, timezone
 
 from warden_gateway.main import Gateway, GatewayConfig
 

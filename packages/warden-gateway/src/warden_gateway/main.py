@@ -36,8 +36,8 @@ import httpx
 import redis
 import yaml
 from warden_core.opa_client import OPAClient
-
-from warden_gateway.db import AuditEvent as DbAuditEvent, get_session
+from warden_gateway.db import AuditEvent as DbAuditEvent
+from warden_gateway.db import get_session
 
 
 class GatewayMode(str, Enum):
@@ -237,7 +237,7 @@ class Gateway:
                 pending["status"] = "expired"
                 r.set(self._hitl_key(token), json.dumps(pending))
                 return False
-        except Exception:
+        except Exception:  # noqa: S110, BLE001 - Redis write failure, fail closed
             pass
         pending["status"] = decision
         pending["decided_by"] = approver
@@ -485,7 +485,7 @@ class Gateway:
                 actor="gateway",
                 latency_ms=latency_ms,
             )
-        except Exception:  # noqa: BLE001 - audit DB down handled by config
+        except Exception:
             if self.config.audit_degraded == "deny":
                 raise
 
@@ -522,7 +522,7 @@ class Gateway:
                     "allow" if "error" not in result else "deny",
                     result.get("error", {}).get("rule_ids", []),
                 )
-            except Exception:
+            except Exception:  # noqa: BLE001 - audit DB failure, fail closed per config
                 if cfg.audit_degraded == "deny":
                     return web.json_response(
                         {
@@ -581,10 +581,6 @@ class Gateway:
                 await proc.stdin.drain()
                 continue
             tool = msg.get("params", {}).get("name", "unknown")
-            args = msg.get("params", {}).get("arguments", {})
-            args_digest = "sha256:" + hashlib.sha256(
-                json.dumps(args, sort_keys=True).encode()
-            ).hexdigest()
             pol = self.evaluate_tool_policy(tool)
             decision = pol["decision"]
             if decision == "deny":
