@@ -34,10 +34,10 @@ Update this file after every task: status + evidence (exact command + output tai
 ### P1 — Security core
 | ID | Sev | Phase | Status | Evidence |
 |---|---|---|---|---|
-| A1 | Critical | P1 | open | — |
-| A2 | Critical | P1 | open | — |
-| A10 | High | P1 | open | — |
-| A3 | Critical | P1 | open | — |
+| A1 | Critical | P1 | done* | commit 2534465 — API key auth (X-Warden-Api-Key / Bearer), org isolation enforced on all routes, CORS allow-list (never wildcard+credentials) |
+| A2 | Critical | P1 | done* | commit fa0a98d — SQLAlchemy/Postgres persistence (scans, findings, approvals, audit_events, policies), alembic 001_initial_create, restart-surviving state |
+| A10 | High | P1 | done* | commit fa0a98d — server-owned hash chain (prev_hash/row_hash computed server-side), per-org chain, GET /audit/verify endpoint, client prev_hash/ts ignored |
+| A3 | Critical | P1 | done* | commit 7a2760f — OPA tool_policy enforcement (fail-closed on OPA down), Redis-backed HITL (fail-closed), egress allowlist, PII redaction, shlex.split STDIO, self-contained db.py |
 
 ### P2 — Detection integrity
 | ID | Sev | Phase | Status | Evidence |
