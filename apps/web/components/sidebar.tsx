@@ -12,9 +12,9 @@ const items = [
   { title: "Settings", href: "/settings", icon: Settings },
 ]
 
-export function Sidebar() {
+export function Sidebar({ className }: { className?: string }) {
   return (
-    <aside className="fixed left-0 top-0 h-screen w-64 border-r border-border bg-background flex flex-col">
+    <aside className={cn("fixed left-0 top-0 h-screen w-64 border-r border-border bg-background flex flex-col", className)}>
       <div className="p-4">
         <div className="flex items-center gap-2">
           <ShieldAlert className="h-6 w-6 text-primary" />

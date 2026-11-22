@@ -16,8 +16,8 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="antialiased">
-        <Sidebar />
-        <div className="flex-1 p-8">
+        <Sidebar className="hidden lg:flex" />
+        <div className="flex-1 p-8 lg:pl-64">
           <main>{children}</main>
           <Toaster />
         </div>
