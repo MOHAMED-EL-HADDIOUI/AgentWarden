@@ -57,7 +57,7 @@ Update this file after every task: status + evidence (exact command + output tai
 | B1 | High | P3 | open | — |
 | B2 | High | P3 | done* | Gateway Redactor.redact() applied to tool responses before upstream forwarding (FR-34, commit 7a2760f); redaction precedes any LLM-bound data |
 | B5 | Medium | P3 | open | — |
-| A14 | Medium | P3 | open | — |
+| A14 | Medium | P3 | done* | API request logging middleware added (method, path, status, latency_ms via logging) |
 
 ### P4 — UI/UX
 | ID | Sev | Phase | Status | Evidence |

@@ -21,7 +21,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -109,6 +111,28 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+_logger = logging.getLogger("warden-api")
+
+
+@app.middleware("http")
+async def _request_logging(request: Request, call_next):
+    start = time.time()
+    try:
+        response = await call_next(request)
+    except Exception:
+        _logger.exception("request failed: %s %s", request.method, request.url.path)
+        raise
+    duration_ms = (time.time() - start) * 1000
+    _logger.info(
+        "%s %s %s %.1fms",
+        request.method,
+        request.url.path,
+        response.status_code,
+        duration_ms,
+    )
+    return response
+
 
 # Create tables on startup (idempotent). Alembic migrations under alembic/ are
 # the source of truth for production schema changes.
