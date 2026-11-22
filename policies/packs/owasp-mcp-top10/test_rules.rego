@@ -1,6 +1,7 @@
 package warden.test_owasp
 
 import data.warden.owasp
+import data.warden.tool_policy
 
 # Rego unit tests — run with `warden policy test` / `opa test --v0-compatible`.
 # Pattern is bind-then-compare: `x := <expr> with input as {...}` followed by an
@@ -58,4 +59,26 @@ test_deny_precedence_over_approval {
         {"rule_id": "AW-AUDIT-001", "severity": "MEDIUM", "title": "no audit"}
     ]}}
     decision == "deny"
+}
+
+# --- Tool policy tests (data.warden.tool_policy) ---
+
+test_tool_policy_deny_unknown {
+    decision := tool_policy.decision with input as {"tool": "mystery_tool"}
+    decision == "deny"
+}
+
+test_tool_policy_allow_known {
+    decision := tool_policy.decision with input as {"tool": "get_weather"}
+    decision == "allow"
+}
+
+test_tool_policy_require_approval_unapproved {
+    decision := tool_policy.decision with input as {"tool": "shell"}
+    decision == "require_approval"
+}
+
+test_tool_policy_allow_approved {
+    decision := tool_policy.decision with input as {"tool": "shell", "approved": true}
+    decision == "allow"
 }
