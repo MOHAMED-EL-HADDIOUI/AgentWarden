@@ -75,7 +75,7 @@ Update this file after every task: status + evidence (exact command + output tai
 | A15 | Medium | P5 | done* | CLI now has 10 tests (scan exit codes, JSON/SARIF output, offline, policy test/evaluate). Gateway/API test coverage already existed (17+10 tests). |
 | A16 | Medium | P5 | done* | commit 668d3e8 — internal dep bounded `>=0.1.0.dev0,<0.2`; `check_deps.py` PASSED |
 | A17 | Low | P5 | done* | architecture.md says root-level routes (was /api/v1); README install includes all 4 packages |
-| A18 | Low | P5 | open | — |
+| A18 | Low | P5 | done* | intel.py load() skips malformed JSONL lines with warning; CLI has --version flag |
 
 ## Pre-flight (T0) — 2026-11-19
 - HEAD `53cef47` (matches audited); working tree clean except untracked `AGENTS.md` (intentional).
