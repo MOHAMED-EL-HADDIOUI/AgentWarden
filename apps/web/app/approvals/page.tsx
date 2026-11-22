@@ -1,7 +1,9 @@
 "use client"
 
+import { toast } from "sonner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import Button from "@/components/ui/button"
+import { Breadcrumb } from "@/components/breadcrumb"
 import { getApprovals, decideApproval } from "@/lib/api"
 import { useEffect, useState } from "react"
 
@@ -33,11 +35,13 @@ export default function Approvals() {
     setDeciding(id)
     try {
       await decideApproval(id, decision)
+      toast.success(`Approval ${decision}d`)
       setApprovals((prev) =>
         prev.map((a) => (a.id === id ? { ...a, status: decision } : a))
       )
     } catch (err: any) {
       setError(err.message || `Failed to ${decision} approval`)
+      toast.error(`Failed to ${decision} approval`)
     } finally {
       setDeciding(null)
     }
@@ -47,6 +51,7 @@ export default function Approvals() {
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Approvals</h1>
       <p className="text-muted-foreground">Pending HITL queue with full context.</p>
+      <Breadcrumb items={[{ label: "Overview", href: "/" }, { label: "Approvals", href: "/approvals" }]} />
       {loading ? (
         <div className="rounded-xl border border-border bg-card p-6">
           <div className="text-center py-10 text-muted-foreground">Loading approvals…</div>

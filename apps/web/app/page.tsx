@@ -3,6 +3,7 @@
 import { StatsCard, FindingsTable } from "@/components/dashboard"
 import { BarChart3, ShieldAlert } from "lucide-react"
 import { getScan, getScans, getServers, getApprovals } from "@/lib/api"
+import { Breadcrumb } from "@/components/breadcrumb"
 import { useEffect, useState } from "react"
 
 export default function Overview() {
@@ -64,6 +65,7 @@ export default function Overview() {
         <h1 className="text-2xl font-bold">Overview</h1>
         <p className="text-muted-foreground">Org risk score and findings trend.</p>
       </div>
+      <Breadcrumb items={[{ label: "Overview", href: "/" }]} />
       {loading ? (
         <div className="space-y-6">
           <div className="grid gap-4 md:grid-cols-4">

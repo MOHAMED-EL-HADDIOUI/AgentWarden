@@ -1,7 +1,9 @@
 "use client"
 
+import { toast } from "sonner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import Button from "@/components/ui/button"
+import { Breadcrumb } from "@/components/breadcrumb"
 import { getAudit } from "@/lib/api"
 import { useEffect, useState } from "react"
 
@@ -37,6 +39,7 @@ export default function Audit() {
       a.click()
       document.body.removeChild(a)
       URL.revokeObjectURL(url)
+      toast.success("Audit log exported")
     } catch (err: any) {
       setError(err.message || "Failed to export audit log")
     }
@@ -50,6 +53,7 @@ export default function Audit() {
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Audit</h1>
       <p className="text-muted-foreground">Searchable, cursor-paginated, exportable audit log.</p>
+      <Breadcrumb items={[{ label: "Overview", href: "/" }, { label: "Audit", href: "/audit" }]} />
       <div className="flex gap-2">
         <Button
           onClick={exportNDJSON}

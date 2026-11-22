@@ -1,4 +1,5 @@
 import * as React from "react"
+import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { ArrowLeftRight, BarChart3, ShieldAlert, ShieldCheck, Users, LayoutDashboard, FileText, Settings, Clock, Search, MoreHorizontal } from "lucide-react"
 
@@ -24,10 +25,10 @@ export function Sidebar({ className }: { className?: string }) {
       </div>
       <nav className="flex-1 p-2 space-y-1">
         {items.map((item) => (
-          <a key={item.title} href={item.href} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors">
+          <Link key={item.title} href={item.href} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors">
             <item.icon className="h-4 w-4" />
             {item.title}
-          </a>
+          </Link>
         ))}
       </nav>
       <div className="p-4 border-t border-border">

@@ -3,6 +3,7 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { getServers } from "@/lib/api"
+import { Breadcrumb } from "@/components/breadcrumb"
 import { useEffect, useState } from "react"
 
 export default function Inventory() {
@@ -31,6 +32,7 @@ export default function Inventory() {
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Inventory</h1>
       <p className="text-muted-foreground">Discovered MCP servers, tool hashes, last-seen, rug-pull diffs.</p>
+      <Breadcrumb items={[{ label: "Overview", href: "/" }, { label: "Inventory", href: "/inventory" }]} />
       {loading ? (
         <div className="rounded-xl border border-border bg-card p-6">
           <div className="text-center py-10 text-muted-foreground">Loading servers…</div>

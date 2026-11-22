@@ -1,10 +1,12 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Breadcrumb } from "@/components/breadcrumb"
 
 export default function Settings() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Settings</h1>
       <p className="text-muted-foreground">Members (MVP: single org), API keys, LLM config.</p>
+      <Breadcrumb items={[{ label: "Overview", href: "/" }, { label: "Settings", href: "/settings" }]} />
       <Card>
         <CardHeader>
           <CardTitle>LLM configuration</CardTitle>
