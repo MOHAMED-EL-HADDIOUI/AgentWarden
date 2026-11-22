@@ -74,7 +74,7 @@ Update this file after every task: status + evidence (exact command + output tai
 |---|---|---|---|---|
 | A15 | Medium | P5 | open | — |
 | A16 | Medium | P5 | done* | commit 668d3e8 — internal dep bounded `>=0.1.0.dev0,<0.2`; `check_deps.py` PASSED |
-| A17 | Low | P5 | open | — |
+| A17 | Low | P5 | done* | architecture.md says root-level routes (was /api/v1); README install includes all 4 packages |
 | A18 | Low | P5 | open | — |
 
 ## Pre-flight (T0) — 2026-11-19
