@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import fnmatch
 import sys
 from pathlib import Path
 
@@ -12,15 +13,59 @@ from warden_core.rules import all_rules
 
 CONFIG_EXTENSIONS = {".json", ".yaml", ".yml"}
 
+# Directories that should never be scanned (vendor, VCS, build outputs).
+SKIP_DIRS = {
+    ".git",
+    ".venv",
+    "venv",
+    "node_modules",
+    "__pycache__",
+    ".hg",
+    ".svn",
+    "dist",
+    "build",
+    ".next",
+}
+
+
+def _pruned(path: Path) -> bool:
+    """True if any path component is a skipped vendor/VCS directory."""
+    return any(part in SKIP_DIRS for part in path.parts)
+
+
+def _is_ignored(rule_id: str, file_path: str, ignore_entries: list) -> bool:
+    """True if a finding from `rule_id` on `file_path` is suppressed by ignore.
+
+    Entries may be IgnoreEntry models or plain dicts (Pydantic does not
+    validate on direct attribute assignment, so both forms must be accepted).
+    """
+    for entry in ignore_entries:
+        entry_rule = entry.rule if hasattr(entry, "rule") else entry.get("rule")
+        entry_path = entry.path if hasattr(entry, "path") else entry.get("path")
+        if entry_rule != rule_id and entry_rule != "*":
+            continue
+        if fnmatch.fnmatch(file_path, entry_path or ""):
+            return True
+    return False
+
+
+def _ignore_entries(config: WardenConfig | None) -> list:
+    return config.scan.ignore if config is not None else []
+
 
 def scan(
     target: str,
-    offline: bool = False,
+    offline: bool | None = None,
     config: WardenConfig | None = None,
     intel_path: str | None = None,
 ) -> list[Finding]:
     """Run all enabled rules against `target` and return findings."""
     findings: list[Finding] = []
+
+    if config is not None and offline is None:
+        offline = config.scan.offline
+
+    ignore_entries = _ignore_entries(config)
 
     target_path = Path(target)
     candidates: list[Path] = []
@@ -29,7 +74,9 @@ def scan(
         candidates = [target_path]
     else:
         for ext in CONFIG_EXTENSIONS:
-            candidates.extend(target_path.rglob(f"*{ext}"))
+            for cand in target_path.rglob(f"*{ext}"):
+                if not _pruned(cand):
+                    candidates.append(cand)
 
     # Load threat-intel feed if a path is supplied
     feed: IntelFeed | None = None
@@ -45,8 +92,10 @@ def scan(
         for rule in all_rules():
             if not rule.enabled:
                 continue
+            if offline and rule.network_required:
+                continue
             try:
-                findings.extend(rule.check(text, file=str(cand), feed=feed))
+                rule_findings = rule.check(text, file=str(cand), feed=feed)
             except Exception as exc:  # noqa: BLE001 - rules must never crash the scanner
                 # A rule that raises is a rule that never reports: make it visible
                 # instead of silently dropping its findings (silent skip = false green).
@@ -55,13 +104,17 @@ def scan(
                     file=sys.stderr,
                 )
                 continue
+            for f in rule_findings:
+                if _is_ignored(rule.id, str(cand), ignore_entries):
+                    continue
+                findings.append(f)
 
     return findings
 
 
 def scan_packages(
     package_refs: list[str],
-    offline: bool = False,
+    offline: bool | None = None,
     config: WardenConfig | None = None,
     intel_path: str | None = None,
 ) -> list[Finding]:
@@ -69,6 +122,11 @@ def scan_packages(
 
     `offline=True` uses only cached/local signals (no network).
     """
+    if config is not None and offline is None:
+        offline = config.scan.offline
+
+    ignore_entries = _ignore_entries(config)
+
     findings: list[Finding] = []
     feed: IntelFeed | None = IntelFeed.load(intel_path) if intel_path else None
 
@@ -76,11 +134,13 @@ def scan_packages(
 
     for ref in package_refs:
         try:
-            findings.extend(
-                scan_package(ref, offline=offline, feed=feed)
-            )
+            ref_findings = scan_package(ref, offline=offline, feed=feed)
         except Exception:  # noqa: S112, BLE001 - registry clients must never crash the scanner
             # Registry clients must never crash the scanner
             continue
+        for f in ref_findings:
+            if _is_ignored(f.rule_id, ref, ignore_entries):
+                continue
+            findings.append(f)
 
     return findings

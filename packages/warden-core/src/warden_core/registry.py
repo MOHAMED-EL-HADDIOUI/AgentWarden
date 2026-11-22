@@ -12,7 +12,7 @@ import json
 import re
 import time
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 
@@ -38,6 +38,35 @@ SENSITIVE_SCHEMA_RE = re.compile(r"\b(cmd|exec|shell|system\(|subprocess|eval\()
 
 _RATE_LIMIT: dict[str, float] = {}
 
+FetchStatus = Literal["ok", "not_found", "network_error"]
+
+
+@dataclass
+class FetchResult:
+    status: FetchStatus
+    package: PackageInfo | None = None
+
+
+@dataclass
+class PackageInfo:
+    name: str
+    ecosystem: str  # "pypi" | "npm"
+    version: str | None
+    published: str | None
+    downloads: int | None
+    raw: dict[str, Any]
+
+
+def _detect_ecosystem(name: str) -> str:
+    """Detect package ecosystem from name.
+
+    Scoped npm packages start with ``@``. Unscoped names default to PyPI
+    for backward compatibility.
+    """
+    if name.startswith("@"):
+        return "npm"
+    return "pypi"
+
 
 def _rate_limited_get(client: httpx.Client, url: str) -> httpx.Response | None:
     """GET with a simple per-host rate limit (1 req/sec) and offline-safe."""
@@ -54,20 +83,14 @@ def _rate_limited_get(client: httpx.Client, url: str) -> httpx.Response | None:
         return None
 
 
-@dataclass
-class PackageInfo:
-    name: str
-    ecosystem: str  # "pypi" | "npm"
-    version: str | None
-    published: str | None
-    downloads: int | None
-    raw: dict[str, Any]
-
-
-def fetch_pypi(name: str, client: httpx.Client) -> PackageInfo | None:
+def fetch_pypi(name: str, client: httpx.Client) -> FetchResult:
     resp = _rate_limited_get(client, f"https://pypi.org/pypi/{name}/json")
-    if resp is None or resp.status_code != 200:
-        return None
+    if resp is None:
+        return FetchResult(status="network_error")
+    if resp.status_code == 404:
+        return FetchResult(status="not_found")
+    if resp.status_code != 200:
+        return FetchResult(status="network_error")
     data = resp.json()
     info = data.get("info", {})
     releases = data.get("releases", {})
@@ -80,25 +103,35 @@ def fetch_pypi(name: str, client: httpx.Client) -> PackageInfo | None:
         if ups:
             published = ups[0].get("upload_time_iso_8601")
     downloads = info.get("downloads", {}).get("last_month") if isinstance(info.get("downloads"), dict) else None
-    return PackageInfo(
-        name=name, ecosystem="pypi", version=latest, published=published,
-        downloads=downloads, raw=data,
+    return FetchResult(
+        status="ok",
+        package=PackageInfo(
+            name=name, ecosystem="pypi", version=latest, published=published,
+            downloads=downloads, raw=data,
+        ),
     )
 
 
-def fetch_npm(name: str, client: httpx.Client) -> PackageInfo | None:
+def fetch_npm(name: str, client: httpx.Client) -> FetchResult:
     # npm registry: /<name> for scoped use %2f
     resp = _rate_limited_get(client, f"https://registry.npmjs.org/{name}")
-    if resp is None or resp.status_code != 200:
-        return None
+    if resp is None:
+        return FetchResult(status="network_error")
+    if resp.status_code == 404:
+        return FetchResult(status="not_found")
+    if resp.status_code != 200:
+        return FetchResult(status="network_error")
     data = resp.json()
     dist_tags = data.get("dist-tags", {})
     latest = dist_tags.get("latest")
     time_data = data.get("time", {})
     published = time_data.get(latest) if latest else None
-    return PackageInfo(
-        name=name, ecosystem="npm", version=latest, published=published,
-        downloads=None, raw=data,
+    return FetchResult(
+        status="ok",
+        package=PackageInfo(
+            name=name, ecosystem="npm", version=latest, published=published,
+            downloads=None, raw=data,
+        ),
     )
 
 
@@ -106,10 +139,15 @@ def scan_package(
     ref: str,
     offline: bool = False,
     feed: IntelFeed | None = None,
+    ecosystem: str | None = None,
 ) -> list[Finding]:
     """Scan a single package reference (e.g. 'mcp-helper-tools@0.0.1').
 
     Returns findings for AW-PKG-001..006 where applicable.
+
+    A registry *network error* is not the same as "not found": network errors
+    produce no AW-PKG-001 finding (fail closed), while a confirmed 404 fires
+    AW-PKG-001 HIGH.
     """
     findings: list[Finding] = []
     name, version = _parse_ref(ref)
@@ -147,14 +185,22 @@ def scan_package(
         return findings
 
     # Online: query registries
+    ecosystem = ecosystem or _detect_ecosystem(name)
     client = httpx.Client()
     try:
-        pkg = fetch_pypi(name, client) if _looks_like_pypi(name) else fetch_npm(name, client)
+        if ecosystem == "npm":
+            result = fetch_npm(name, client)
+        else:
+            result = fetch_pypi(name, client)
     finally:
         client.close()
 
-    if pkg is None:
-        # AW-PKG-001: not found on registry
+    if result.status == "network_error":
+        # Network unreachable is not "not found": fail closed, no AW-PKG-001.
+        return findings
+
+    if result.status == "not_found":
+        # AW-PKG-001: confirmed not found on registry
         findings.append(
             Finding(
                 rule_id="AW-PKG-001",
@@ -168,6 +214,9 @@ def scan_package(
             )
         )
         return findings
+
+    pkg = result.package
+    assert pkg is not None
 
     # AW-PKG-005: unpinned/floating version
     if version is None or _is_floating(ref):
@@ -259,10 +308,6 @@ def _parse_ref(ref: str) -> tuple[str, str | None]:
 
 def _is_floating(ref: str) -> bool:
     return bool(FLOATING_VERSION_RE.search(ref))
-
-
-def _looks_like_pypi(name: str) -> bool:
-    return not name.startswith("@")
 
 
 def _is_typosquat(name: str) -> bool:

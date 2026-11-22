@@ -18,6 +18,7 @@ class Rule:
     severity: Severity = Severity.HIGH
     remediation: str = ""
     enabled: bool = True
+    network_required: bool = False
 
     def check(self, *args: Any, **kwargs: Any) -> list[Finding]:
         raise NotImplementedError
