@@ -8,6 +8,7 @@ consumes the feed via `--intel-path` / `--intel-update`.
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -48,13 +49,17 @@ class IntelFeed:
         entries: list[IntelEntry] = []
         if not p.exists():
             return cls(entries)
+        logger = logging.getLogger("warden.intel")
         with open(p, encoding="utf-8") as f:
             for line in f:
                 line = line.strip()
                 if not line or line.startswith("#"):
                     continue
-                data = json.loads(line)
-                entries.append(IntelEntry(**data))
+                try:
+                    data = json.loads(line)
+                    entries.append(IntelEntry(**data))
+                except (json.JSONDecodeError, TypeError) as exc:
+                    logger.warning("skipping malformed intel line: %s", exc)
         return cls(entries)
 
     def match(self, type_: str, value: str) -> IntelEntry | None:

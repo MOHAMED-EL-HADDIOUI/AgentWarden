@@ -13,6 +13,7 @@ from warden_core.finding import Severity
 
 @click.group()
 @click.option("--config", "-c", default="warden.yaml", show_default=True, help="Path to warden.yaml")
+@click.version_option(version="0.1.0.dev0", prog_name="warden")
 @click.pass_context
 def main(ctx: click.Context, config: str) -> None:
     ctx.obj = WardenConfig.load(config)
