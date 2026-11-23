@@ -43,14 +43,21 @@ def _is_ignored(rule_id: str, file_path: str, ignore_entries: list) -> bool:
     Entries may be IgnoreEntry models or plain dicts (Pydantic does not
     validate on direct attribute assignment, so both forms must be accepted).
     """
+    return _ignore_reason(rule_id, file_path, ignore_entries) is not None
+
+
+def _ignore_reason(rule_id: str, file_path: str, ignore_entries: list) -> str | None:
+    """Return the matching ignore reason, or None. FR-5: suppression must be
+    visible, never silently dropped."""
     for entry in ignore_entries:
         entry_rule = entry.rule if hasattr(entry, "rule") else entry.get("rule")
         entry_path = entry.path if hasattr(entry, "path") else entry.get("path")
+        entry_reason = entry.reason if hasattr(entry, "reason") else entry.get("reason")
         if entry_rule != rule_id and entry_rule != "*":
             continue
         if fnmatch.fnmatch(file_path, entry_path or ""):
-            return True
-    return False
+            return str(entry_reason or "no reason given")
+    return None
 
 
 def _ignore_entries(config: WardenConfig | None) -> list:
@@ -117,7 +124,12 @@ def scan(
                 )
                 continue
             for f in rule_findings:
-                if _is_ignored(rule.id, str(cand), ignore_entries):
+                reason = _ignore_reason(rule.id, str(cand), ignore_entries)
+                if reason is not None:
+                    print(
+                        f"suppressed: {rule.id} {cand} ({reason})",
+                        file=sys.stderr,
+                    )
                     continue
                 findings.append(f)
 
@@ -173,7 +185,9 @@ def scan_packages(
             # Registry clients must never crash the scanner
             continue
         for f in ref_findings:
-            if _is_ignored(f.rule_id, ref, ignore_entries):
+            reason = _ignore_reason(f.rule_id, ref, ignore_entries)
+            if reason is not None:
+                print(f"suppressed: {f.rule_id} {ref} ({reason})", file=sys.stderr)
                 continue
             findings.append(f)
 

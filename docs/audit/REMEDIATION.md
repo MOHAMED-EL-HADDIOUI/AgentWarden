@@ -49,7 +49,7 @@ Update this file after every task: status + evidence (exact command + output tai
 | A8 (API/CLI → real OPA) | High | P2 | done* | CLI `warden policy test/evaluate` uses opa --v0-compatible (verified 10/10); API `evaluate_policy` now calls OPAClient with policy pack, fail-closed on OPA error |
 | B3 | Medium | P2 | done* | PKG-002/003 now case-insensitive (BRAND-NEW, MCP-HELEPR detected); reduces trivial evasion. Full precision/recall corpus still pending. |
 | B4 | High | P2 | done* | All 50 intel/seed.jsonl entries marked unverified=true (github.com/research org doesn't exist; CVE-2025-54136 unresolvable). unverified field added to IntelEntry dataclass |
-| B6 | Low/NA | P2 | open | via A9/A12 + docs note |
+| B6 | Low/NA | P2 | done* | Human appeal documented in `docs/appeal-and-suppression.md` (false-positive sources, reason-required ignore entries, fairness posture, limits); suppression now logs `suppressed: <rule> <path> (<reason>)` to stderr instead of dropping silently (FR-5, regression test in `test_scanner.py`) |
 
 ### P3 — LLM + observability
 | ID | Sev | Phase | Status | Evidence |

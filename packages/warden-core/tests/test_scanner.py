@@ -56,7 +56,7 @@ def test_scanner_runs_package_rules(tmp_path: Path) -> None:
 
 
 # ------------------------------------------------------------------ ignore list (R-A9-1)
-def test_scan_ignore_suppresses_rule(tmp_path: Path) -> None:
+def test_scan_ignore_suppresses_rule(tmp_path: Path, capsys) -> None:
     f = tmp_path / "pkg.mcp.json"
     f.write_text('{"command":"npx","args":["mcp-server@latest"]}', encoding="utf-8")
     cfg = WardenConfig.load()
@@ -65,6 +65,9 @@ def test_scan_ignore_suppresses_rule(tmp_path: Path) -> None:
     ]
     ids = {x.rule_id for x in scan(str(f), offline=True, config=cfg)}
     assert "AW-PKG-005" not in ids, f"AW-PKG-005 should be ignored; got {sorted(ids)}"
+    err = capsys.readouterr().err
+    assert "suppressed: AW-PKG-005" in err, err
+    assert "test ignore" in err, err
 
 
 def test_scan_ignore_only_matching_rule(tmp_path: Path) -> None:

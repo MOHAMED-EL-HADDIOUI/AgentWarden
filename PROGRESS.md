@@ -2,6 +2,11 @@
 
 Format: one line per milestone/decision. Updated after each milestone. Newest first.
 
+## 2026-11-23 — Phase 2 B6 bias/appeal path done
+- `docs/appeal-and-suppression.md`: false-positive sources, reason-required ignores, fairness posture, limits
+- ignore suppression now emits `suppressed: <rule> <path> (<reason>)` on stderr (FR-5) + regression test
+- verified: 63 core tests pass, 92% coverage; ruff clean
+
 ## 2026-11-23 — Phase 2 B1/B2/B5 LLM layer done
 - `warden_core/llm/`: OpenAI-compatible provider (hosted/Ollama/vLLM), versioned prompt hash, strict JSON contract, evidence-existence + known-rule validation, severity cap (`max_severity`, default MEDIUM), merge/dedup with static findings
 - safety: secrets redacted before provider call; token accounting; `TokenBudget` caps calls/tokens, circuit breaker after N consecutive failures, degrade-to-static-only with `degraded_reason`; zero calls when `llm.enabled=false`
