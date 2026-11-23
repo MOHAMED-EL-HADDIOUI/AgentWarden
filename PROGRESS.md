@@ -2,6 +2,11 @@
 
 Format: one line per milestone/decision. Updated after each milestone. Newest first.
 
+## 2026-11-23 — Phase 2 C5/C6 design consistency + metadata done
+- C5: dashboard findings table now uses the shared `components/ui/table.tsx` (single table idiom); app version injected from `package.json` via `next.config.js` (`NEXT_PUBLIC_APP_VERSION`) instead of hardcoded `v0.1.0`; dark-mode toggle (added in C4) + system font stack close the remaining C5 items
+- C6: root metadata adds OpenGraph + Twitter cards + `applicationName`; `viewport.themeColor` light/dark; `app/icon.svg`, `app/manifest.ts` (webmanifest), `app/robots.ts`
+- verified: `pnpm tsc`, `pnpm test` (2 passed), `pnpm build` (13 routes incl. icon/manifest/robots) all green
+
 ## 2026-11-23 — Phase 2 C4 accessibility done
 - skip-to-content link in `layout.tsx`; layout restored to a server component (metadata export), Sidebar derives active route via `usePathname` + Next `<Link>`
 - sidebar: `aria-label="Main navigation"`, `aria-current="page"` on active item, dark-mode toggle is now a real `<button aria-pressed>` (was a clickable div)

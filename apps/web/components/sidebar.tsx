@@ -69,7 +69,7 @@ export function Sidebar({ className, currentPath }: { className?: string; curren
       <div className="p-4 border-t border-border">
         <div className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground">
           <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-          <span className="ml-auto text-xs">{process.env.NEXT_PUBLIC_APP_VERSION || "0.1.0"}</span>
+          <span className="ml-auto text-xs">v{process.env.NEXT_PUBLIC_APP_VERSION || "dev"}</span>
         </div>
       </div>
       <div className="p-4">

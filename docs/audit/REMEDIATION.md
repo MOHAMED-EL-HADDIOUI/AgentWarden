@@ -66,8 +66,8 @@ Update this file after every task: status + evidence (exact command + output tai
 | C2 | High | P4 | done* | Dashboard fetches real data from API (warden-api); loading/error/empty states; SARIF export; approve/deny buttons; no mock data arrays |
 | C3 | Medium | P4 | done* | Sidebar uses Next.js <Link> (client-side nav); table rows clickable; breadcrumbs on all pages; Sonner toast notifications wired (approve/deny, export) |
 | C4 | Medium | P4 | done* | WCAG pass: skip-to-content link, `aria-current="page"` nav state (usePathname + Next `<Link>`), labeled sidebar `<aside>`, `<label>`s on all settings inputs/checkbox, `<caption>` + `scope` on every table, `aria-hidden` on decorative icons, darkened `--muted-foreground` (215 20% 34%), `prefers-reduced-motion` handling; tsc/test/build green |
-| C5 | Low/Med | P4 | open | — |
-| C6 | Low | P4 | open | — |
+| C5 | Low/Med | P4 | done* | Unified on `components/ui/table.tsx` (dashboard findings now uses the shared table); dark-mode toggle added; version comes from `package.json` via `next.config.js` (no hardcoded `v0.1.0`); system font stack (no build-time Google Fonts fetch) |
+| C6 | Low | P4 | done* | Root metadata adds OpenGraph + Twitter cards, `applicationName`, viewport `theme-color` (light/dark); `app/icon.svg`, `app/manifest.ts`, `app/robots.ts` added |
 
 ### P5 — Tests, supply chain, truth
 | ID | Sev | Phase | Status | Evidence |

@@ -1,11 +1,29 @@
 import "./globals.css"
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Toaster } from "@/components/ui/sonner"
 import { Sidebar } from "@/components/sidebar"
 
 export const metadata: Metadata = {
   title: "AgentWarden",
   description: "MCP security and policy platform",
+  applicationName: "AgentWarden",
+  openGraph: {
+    title: "AgentWarden",
+    description: "MCP security and policy platform",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "AgentWarden",
+    description: "MCP security and policy platform",
+  },
+}
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b1220" },
+  ],
 }
 
 export default function RootLayout({

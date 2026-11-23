@@ -1,5 +1,6 @@
 import * as React from "react"
 import { Badge } from "@/components/ui/badge"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
 const SEVERITY_COLORS: Record<string, string> = {
   CRITICAL: "bg-destructive text-destructive-foreground",
@@ -58,29 +59,29 @@ export function FindingsTable({ findings }: { findings: Finding[] }) {
   }
   return (
     <div className="rounded-xl border border-border bg-card overflow-hidden">
-      <table className="w-full text-left">
+      <Table>
         <caption className="sr-only">Top findings</caption>
-        <thead>
-          <tr className="border-b bg-muted">
-            <th scope="col" className="px-4 py-3 text-xs font-medium text-muted-foreground">Severity</th>
-            <th scope="col" className="px-4 py-3 text-xs font-medium text-muted-foreground">Rule</th>
-            <th scope="col" className="px-4 py-3 text-xs font-medium text-muted-foreground">Title</th>
-            <th scope="col" className="px-4 py-3 text-xs font-medium text-muted-foreground">OWASP</th>
-            <th scope="col" className="px-4 py-3 text-xs font-medium text-muted-foreground">Evidence</th>
-          </tr>
-        </thead>
-        <tbody>
+        <TableHeader>
+          <TableRow className="border-b bg-muted">
+            <TableHead scope="col" className="px-4 py-3 text-xs font-medium text-muted-foreground">Severity</TableHead>
+            <TableHead scope="col" className="px-4 py-3 text-xs font-medium text-muted-foreground">Rule</TableHead>
+            <TableHead scope="col" className="px-4 py-3 text-xs font-medium text-muted-foreground">Title</TableHead>
+            <TableHead scope="col" className="px-4 py-3 text-xs font-medium text-muted-foreground">OWASP</TableHead>
+            <TableHead scope="col" className="px-4 py-3 text-xs font-medium text-muted-foreground">Evidence</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {findings.map((f) => (
-            <tr key={f.rule_id + f.title} className="border-b hover:bg-accent/50 transition-colors">
-              <td className="px-4 py-3"><SeverityBadge severity={f.severity} /></td>
-              <td className="px-4 py-3 text-sm font-mono text-muted-foreground">{f.rule_id}</td>
-              <td className="px-4 py-3 text-sm">{f.title}</td>
-              <td className="px-4 py-3 text-sm text-muted-foreground">{f.owasp}</td>
-              <td className="px-4 py-3 text-xs text-muted-foreground font-mono">{f.evidence.file ?? "-"} {f.evidence.line ? `:#${f.evidence.line}` : ""}</td>
-            </tr>
+            <TableRow key={f.rule_id + f.title} className="border-b hover:bg-accent/50 transition-colors">
+              <TableCell className="px-4 py-3"><SeverityBadge severity={f.severity} /></TableCell>
+              <TableCell className="px-4 py-3 text-sm font-mono text-muted-foreground">{f.rule_id}</TableCell>
+              <TableCell className="px-4 py-3 text-sm">{f.title}</TableCell>
+              <TableCell className="px-4 py-3 text-sm text-muted-foreground">{f.owasp}</TableCell>
+              <TableCell className="px-4 py-3 text-xs text-muted-foreground font-mono">{f.evidence.file ?? "-"} {f.evidence.line ? `:#${f.evidence.line}` : ""}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   )
 }
