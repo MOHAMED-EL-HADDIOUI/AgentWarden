@@ -53,7 +53,7 @@ The platform has five actors: platform/security engineer, MCP server author, SRE
 2. Parser discovers MCP server definitions across formats.
 3. Each enabled rule runs; findings carry rule ID, severity, evidence (file/line/quote), OWASP mapping, remediation, fingerprint.
 4. Output: table / JSON / SARIF 2.1.0. Exit 1 when findings ≥ fail_on threshold (default HIGH).
-5. LLM analysis (flag `llm.enabled`) adds findings only, never removes; marked `source: llm`.
+5. LLM analysis (flag `llm.enabled`) adds findings only, never removes; marked `source: llm`, severity-capped, evidence-verified, deduped. Provider calls are redacted, budgeted, and degrade to static-only on failure (see `docs/llm-analysis.md`).
 
 ## Security boundaries
 

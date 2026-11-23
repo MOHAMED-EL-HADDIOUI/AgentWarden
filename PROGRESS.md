@@ -2,6 +2,14 @@
 
 Format: one line per milestone/decision. Updated after each milestone. Newest first.
 
+## 2026-11-23 — Phase 2 B1/B2/B5 LLM layer done
+- `warden_core/llm/`: OpenAI-compatible provider (hosted/Ollama/vLLM), versioned prompt hash, strict JSON contract, evidence-existence + known-rule validation, severity cap (`max_severity`, default MEDIUM), merge/dedup with static findings
+- safety: secrets redacted before provider call; token accounting; `TokenBudget` caps calls/tokens, circuit breaker after N consecutive failures, degrade-to-static-only with `degraded_reason`; zero calls when `llm.enabled=false`
+- CLI: `warden scan --llm/--no-llm`, per-scan `llm:` metrics on stderr, `warden llm-eval --cases evals/tool-poisoning.jsonl` (precision/recall, exit 1 below threshold)
+- config: env expansion for `${VAR:-default}`; new guards (timeout, max_tokens, concurrency, budget, prompt version)
+- docs: docs/llm-analysis.md; warden.yaml.example updated
+- verified: 63 core tests pass, 92% coverage; ruff clean; redteam 30/30; `pnpm` unaffected
+
 ## 2026-11-23 — Phase 2 C5/C6 design consistency + metadata done
 - C5: dashboard findings table now uses the shared `components/ui/table.tsx` (single table idiom); app version injected from `package.json` via `next.config.js` (`NEXT_PUBLIC_APP_VERSION`) instead of hardcoded `v0.1.0`; dark-mode toggle (added in C4) + system font stack close the remaining C5 items
 - C6: root metadata adds OpenGraph + Twitter cards + `applicationName`; `viewport.themeColor` light/dark; `app/icon.svg`, `app/manifest.ts` (webmanifest), `app/robots.ts`

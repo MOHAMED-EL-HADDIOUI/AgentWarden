@@ -54,9 +54,9 @@ Update this file after every task: status + evidence (exact command + output tai
 ### P3 — LLM + observability
 | ID | Sev | Phase | Status | Evidence |
 |---|---|---|---|---|
-| B1 | High | P3 | open | — |
-| B2 | High | P3 | done* | Gateway Redactor.redact() applied to tool responses before upstream forwarding (FR-34, commit 7a2760f); redaction precedes any LLM-bound data |
-| B5 | Medium | P3 | open | — |
+| B1 | High | P3 | done* | LLM layer implemented in `warden_core/llm/`: OpenAI-compatible provider, versioned prompt hashing, strict JSON schema validation, evidence/existence + known-rule checks, severity cap, merge/dedup, token accounting, budget + circuit breaker (fail to static-only), `warden scan --llm`, labeled-corpus eval harness `warden llm-eval`; default remains off, zero calls when disabled (tests) |
+| B2 | High | P3 | done* | Gateway Redactor.redact() applied to tool responses before upstream forwarding (FR-34, commit 7a2760f); core LLM path additionally redacts secrets before any provider call (test proves the secret never appears in the outbound prompt) |
+| B5 | Medium | P3 | done* | `TokenBudget` enforces max_calls/max_total_tokens, circuit breaker after consecutive failures, and records `degraded_reason`; CLI prints per-scan `llm:` metrics; docs/llm-analysis.md |
 | A14 | Medium | P3 | done* | API request logging middleware added (method, path, status, latency_ms via logging) |
 
 ### P4 — UI/UX

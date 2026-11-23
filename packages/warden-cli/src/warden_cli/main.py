@@ -36,6 +36,12 @@ def main(ctx: click.Context, config: str) -> None:
     default=None,
     help="Write the report to this file instead of stdout (needed for SARIF upload)",
 )
+@click.option(
+    "--llm/--no-llm",
+    "llm",
+    default=None,
+    help="Enable/disable LLM analysis (default: warden.yaml llm.enabled, false)",
+)
 def scan(
     target: str,
     fmt: str,
@@ -43,12 +49,15 @@ def scan(
     intel_path: str | None,
     fail_on: str | None,
     out: str | None,
+    llm: bool | None,
 ) -> None:
     """Scan a directory or config file for MCP security issues."""
     from warden_core import scanner
 
     cfg = click.get_current_context().obj  # type: ignore[attr-defined]
-    findings = scanner.scan(target, offline=offline, config=cfg, intel_path=intel_path)
+    findings = scanner.scan(
+        target, offline=offline, config=cfg, intel_path=intel_path, llm=llm
+    )
     threshold_name = fail_on or cfg.scan.fail_on
     threshold = Severity[threshold_name] if threshold_name != "off" else None
 
@@ -203,7 +212,7 @@ def scan_packages_cmd(package: tuple[str, ...], fmt: str, offline: bool, intel_p
     elif fmt == "sarif":
         click.echo(_sarif(findings))
     else:
-        _table(findings)
+        click.echo(_table(findings))
 
     threshold_name = cfg.scan.fail_on
     threshold = Severity[threshold_name] if threshold_name != "off" else None
@@ -220,3 +229,41 @@ def scan_packages_cmd(package: tuple[str, ...], fmt: str, offline: bool, intel_p
 
 if __name__ == "__main__":
     main()
+
+
+@main.command("llm-eval")
+@click.option(
+    "--cases",
+    type=click.Path(exists=True, dir_okay=False),
+    default="evals/tool-poisoning.jsonl",
+    show_default=True,
+    help="Labeled JSONL corpus",
+)
+@click.option("--threshold", type=float, default=0.8, show_default=True, help="Minimum recall")
+def llm_eval(cases: str, threshold: float) -> None:
+    """Measure the LLM layer against a labeled corpus (requires a provider)."""
+    import os
+
+    from warden_core.llm.eval import load_cases, run_eval
+    from warden_core.llm.provider import OpenAICompatibleClient
+
+    cfg = click.get_current_context().obj  # type: ignore[attr-defined]
+    cfg = cfg.model_copy(update={"llm": cfg.llm.model_copy(update={"enabled": True})})
+    client = OpenAICompatibleClient(
+        base_url=cfg.llm.base_url,
+        model=cfg.llm.model,
+        api_key=os.environ.get(cfg.llm.api_key_env) or None,
+        timeout_seconds=cfg.llm.timeout_seconds,
+        max_tokens=cfg.llm.max_tokens,
+    )
+    try:
+        result = run_eval(load_cases(cases), config=cfg, client=client)
+    finally:
+        client.close()
+    click.echo(json.dumps(result.as_dict(), indent=2))
+    if result.recall < threshold:
+        click.echo(
+            f"llm-eval: recall {result.recall:.2f} < threshold {threshold:.2f}", err=True
+        )
+        sys.exit(1)
+    sys.exit(0)

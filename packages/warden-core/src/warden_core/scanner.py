@@ -5,11 +5,15 @@ from __future__ import annotations
 import fnmatch
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from warden_core.config import WardenConfig
 from warden_core.finding import Finding
 from warden_core.intel import IntelFeed
 from warden_core.rules import all_rules
+
+if TYPE_CHECKING:
+    from warden_core.llm.provider import Provider
 
 CONFIG_EXTENSIONS = {".json", ".yaml", ".yml"}
 
@@ -58,8 +62,14 @@ def scan(
     offline: bool | None = None,
     config: WardenConfig | None = None,
     intel_path: str | None = None,
+    llm: bool | None = None,
+    llm_client: Provider | None = None,
 ) -> list[Finding]:
-    """Run all enabled rules against `target` and return findings."""
+    """Run all enabled rules against `target` and return findings.
+
+    The optional LLM layer runs only when `llm` (or `config.llm.enabled`) is
+    true; it adds advisory findings and never removes static ones (FR-19/FR-23).
+    """
     findings: list[Finding] = []
 
     if config is not None and offline is None:
@@ -84,11 +94,13 @@ def scan(
         feed = IntelFeed.load(intel_path)
 
     # Run every enabled rule against each candidate file
+    scanned_texts: list[tuple[str, str]] = []
     for cand in candidates:
         try:
             text = cand.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
+        scanned_texts.append((str(cand), text))
         for rule in all_rules():
             if not rule.enabled:
                 continue
@@ -108,6 +120,28 @@ def scan(
                 if _is_ignored(rule.id, str(cand), ignore_entries):
                     continue
                 findings.append(f)
+
+    use_llm = llm if llm is not None else bool(config and config.llm.enabled)
+    if use_llm and config is not None and scanned_texts:
+        from warden_core.llm.analysis import analyze_tool_definitions
+
+        sources = scanned_texts[: config.llm.max_calls]
+        llm_findings, report = analyze_tool_definitions(
+            sources,
+            config=config,
+            client=llm_client,
+            static_findings=findings,
+        )
+        findings.extend(llm_findings)
+        print(
+            "llm: "
+            f"calls={report.calls} tokens={report.budget.get('total_tokens', 0)} "
+            f"findings={report.findings} dropped={report.dropped_output + report.dropped_uncited + report.dropped_unknown_rule} "
+            f"degraded={report.budget.get('degraded', False)}",
+            file=sys.stderr,
+        )
+        for error in report.errors:
+            print(f"warning: llm {error}", file=sys.stderr)
 
     return findings
 

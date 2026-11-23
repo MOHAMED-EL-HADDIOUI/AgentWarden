@@ -12,5 +12,15 @@ llm:
   enabled: false
   base_url: ${OLLAMA_BASE_URL:-http://localhost:11434}
   model: qwen3
+  # api_key_env: OPENAI_API_KEY   # hosted mode only; never inline the key here
+  timeout_seconds: 30
+  max_tokens: 1024
+  max_concurrency: 2
+  max_calls: 20
+  max_total_tokens: 50000
+  failure_threshold: 3
+  max_input_chars: 8000
+  max_severity: MEDIUM            # LLM findings alone cannot exceed this
+  prompt_version: v1
 intel:
   update: manual
