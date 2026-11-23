@@ -2,6 +2,15 @@
 
 Format: one line per milestone/decision. Updated after each milestone. Newest first.
 
+## 2026-11-23 — Phase 2 C4 accessibility done
+- skip-to-content link in `layout.tsx`; layout restored to a server component (metadata export), Sidebar derives active route via `usePathname` + Next `<Link>`
+- sidebar: `aria-label="Main navigation"`, `aria-current="page"` on active item, dark-mode toggle is now a real `<button aria-pressed>` (was a clickable div)
+- tables: `<caption>` + `scope="col"` on inventory/scans/approvals/audit and dashboard findings
+- settings: `<label>` elements for base URL / model inputs and LLM checkbox
+- contrast: `--muted-foreground` darkened to `215 20% 34%`; `prefers-reduced-motion` media query; decorative icons `aria-hidden`
+- fixed in-flight JSX errors (extra `</div>`), missing `Badge` import, `TableHead` typing for `scope`
+- verified: `pnpm tsc`, `pnpm test` (2 passed), `pnpm build` (10 routes prerendered) all green
+
 ## 2026-11-17 — M3 red-team harness done
 - warden-cli: `warden redteam --fixtures` (CI-safe) and `--target` (requires --i-understand); drives each attack payload through `warden scan` and checks expected_detection_rule; markdown + JSON report with per-category detection rate + false negatives; CI pass threshold default 90%
 - attacks/suite.yaml: 30 attacks across all 10 OWASP MCP categories

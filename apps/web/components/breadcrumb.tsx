@@ -15,7 +15,7 @@ interface BreadcrumbProps {
 
 export function Breadcrumb({ items }: BreadcrumbProps) {
   return (
-    <nav className="flex flex-col space-y-1 text-xs text-muted-foreground">
+    <nav aria-label="Breadcrumb" className="flex flex-col space-y-1 text-xs text-muted-foreground">
       <ol className="flex items-center gap-1 text-sm">
         {items.map((item, i) => (
           <li key={item.href} className="flex items-center gap-1">
@@ -24,9 +24,9 @@ export function Breadcrumb({ items }: BreadcrumbProps) {
                 {item.label}
               </Link>
             ) : (
-              <span>{item.label}</span>
+              <span aria-current="page">{item.label}</span>
             )}
-            {i < items.length - 1 && <ChevronRight className="h-3 w-3" />}
+            {i < items.length - 1 && <ChevronRight className="h-3 w-3" aria-hidden="true" />}
           </li>
         ))}
       </ol>

@@ -28,16 +28,25 @@ export default function Inventory() {
     loadData()
   }, [])
 
-  return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Inventory</h1>
-      <p className="text-muted-foreground">Discovered MCP servers, tool hashes, last-seen, rug-pull diffs.</p>
-      <Breadcrumb items={[{ label: "Overview", href: "/" }, { label: "Inventory", href: "/inventory" }]} />
-      {loading ? (
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl font-bold">Inventory</h1>
+        <p className="text-muted-foreground">Discovered MCP servers, tool hashes, last-seen, rug-pull diffs.</p>
+        <Breadcrumb items={[{ label: "Overview", href: "/" }, { label: "Inventory", href: "/inventory" }]} />
         <div className="rounded-xl border border-border bg-card p-6">
           <div className="text-center py-10 text-muted-foreground">Loading servers…</div>
         </div>
-      ) : error ? (
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl font-bold">Inventory</h1>
+        <p className="text-muted-foreground">Discovered MCP servers, tool hashes, last-seen, rug-pull diffs.</p>
+        <Breadcrumb items={[{ label: "Overview", href: "/" }, { label: "Inventory", href: "/inventory" }]} />
         <div className="rounded-xl border border-border bg-card p-6">
           <div className="text-center py-10">
             <p className="text-destructive">{error}</p>
@@ -49,39 +58,48 @@ export default function Inventory() {
             </button>
           </div>
         </div>
-      ) : (
-        servers.length === 0 ? (
-          <div className="rounded-xl border border-border bg-card p-6">
-            <div className="text-center py-10 text-muted-foreground">No servers found.</div>
-          </div>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Server</TableHead>
-                <TableHead>Transport</TableHead>
-                <TableHead>Endpoint / Command</TableHead>
-                <TableHead>Exposure</TableHead>
-                <TableHead>Definition Hash</TableHead>
-                <TableHead>Last seen</TableHead>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      <h1 className="text-2xl font-bold">Inventory</h1>
+      <p className="text-muted-foreground">Discovered MCP servers, tool hashes, last-seen, rug-pull diffs.</p>
+      <Breadcrumb items={[{ label: "Overview", href: "/" }, { label: "Inventory", href: "/inventory" }]} />
+      {servers.length === 0 && (
+        <div className="rounded-xl border border-border bg-card p-6">
+          <div className="text-center py-10 text-muted-foreground">No servers found.</div>
+        </div>
+      )}
+      {servers.length > 0 && (
+        <Table>
+          <caption className="text-left text-muted-foreground text-sm">MCP servers discovered by scanner</caption>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">Server</TableHead>
+              <TableHead scope="col">Transport</TableHead>
+              <TableHead scope="col">Endpoint / Command</TableHead>
+              <TableHead scope="col">Exposure</TableHead>
+              <TableHead scope="col">Definition Hash</TableHead>
+              <TableHead scope="col">Last seen</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {servers.map((s) => (
+              <TableRow key={s.name}>
+                <TableCell className="font-medium">{s.name}</TableCell>
+                <TableCell>{s.transport}</TableCell>
+                <TableCell className="text-xs text-muted-foreground font-mono">{s.endpoint}</TableCell>
+                <TableCell>
+                  <Badge variant={s.exposure === "internet-facing" ? "destructive" : "default"}>{s.exposure}</Badge>
+                </TableCell>
+                <TableCell className="text-xs font-mono text-muted-foreground">{s.hash}</TableCell>
+                <TableCell className="text-muted-foreground">{s.last_seen}</TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {servers.map((s) => (
-                <TableRow key={s.name}>
-                  <TableCell className="font-medium">{s.name}</TableCell>
-                  <TableCell>{s.transport}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground font-mono">{s.endpoint}</TableCell>
-                  <TableCell>
-                    <Badge variant={s.exposure === "internet-facing" ? "destructive" : "default"}>{s.exposure}</Badge>
-                  </TableCell>
-                  <TableCell className="text-xs font-mono text-muted-foreground">{s.hash}</TableCell>
-                  <TableCell className="text-muted-foreground">{s.last_seen}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )
+            ))}
+          </TableBody>
+        </Table>
       )}
     </div>
   )

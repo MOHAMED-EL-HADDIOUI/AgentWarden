@@ -16,9 +16,15 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="antialiased">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"
+        >
+          Skip to main content
+        </a>
         <Sidebar className="hidden lg:flex" />
         <div className="flex-1 p-8 lg:pl-64">
-          <main>{children}</main>
+          <main id="main-content">{children}</main>
           <Toaster />
         </div>
       </body>

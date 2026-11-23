@@ -18,7 +18,7 @@ export function TableBody(props: React.HTMLAttributes<HTMLTableSectionElement>) 
 }
 TableBody.displayName = "TableBody"
 
-export function TableHead(props: React.HTMLAttributes<HTMLTableCellElement>) {
+export function TableHead(props: React.ThHTMLAttributes<HTMLTableCellElement>) {
   return <th {...props} />
 }
 TableHead.displayName = "TableHead"

@@ -65,7 +65,7 @@ Update this file after every task: status + evidence (exact command + output tai
 | C1 | High | P4 | done* | Sidebar no longer overlaps content (added `hidden lg:flex` to sidebar, `lg:pl-64` to content); sidebar hidden on mobile |
 | C2 | High | P4 | done* | Dashboard fetches real data from API (warden-api); loading/error/empty states; SARIF export; approve/deny buttons; no mock data arrays |
 | C3 | Medium | P4 | done* | Sidebar uses Next.js <Link> (client-side nav); table rows clickable; breadcrumbs on all pages; Sonner toast notifications wired (approve/deny, export) |
-| C4 | Medium | P4 | open | — |
+| C4 | Medium | P4 | done* | WCAG pass: skip-to-content link, `aria-current="page"` nav state (usePathname + Next `<Link>`), labeled sidebar `<aside>`, `<label>`s on all settings inputs/checkbox, `<caption>` + `scope` on every table, `aria-hidden` on decorative icons, darkened `--muted-foreground` (215 20% 34%), `prefers-reduced-motion` handling; tsc/test/build green |
 | C5 | Low/Med | P4 | open | — |
 | C6 | Low | P4 | open | — |
 

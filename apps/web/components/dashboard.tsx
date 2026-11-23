@@ -44,8 +44,8 @@ export function StatsCard({ title, value, change, icon: Icon, color }: StatsCard
           <p className="text-2xl font-semibold">{value}</p>
           {change && <p className="text-xs text-muted-foreground mt-1">{change}</p>}
         </div>
-        <div className={`w-10 h-10 rounded-lg ${color} flex items-center justify-center`}>
-          <Icon className="h-5 w-5 text-white" />
+        <div className={`w-10 h-10 rounded-lg ${color} flex items-center justify-center`} aria-hidden="true">
+          <Icon className="h-5 w-5 text-white" aria-hidden="true" />
         </div>
       </div>
     </div>
@@ -59,13 +59,14 @@ export function FindingsTable({ findings }: { findings: Finding[] }) {
   return (
     <div className="rounded-xl border border-border bg-card overflow-hidden">
       <table className="w-full text-left">
+        <caption className="sr-only">Top findings</caption>
         <thead>
           <tr className="border-b bg-muted">
-            <th className="px-4 py-3 text-xs font-medium text-muted-foreground">Severity</th>
-            <th className="px-4 py-3 text-xs font-medium text-muted-foreground">Rule</th>
-            <th className="px-4 py-3 text-xs font-medium text-muted-foreground">Title</th>
-            <th className="px-4 py-3 text-xs font-medium text-muted-foreground">OWASP</th>
-            <th className="px-4 py-3 text-xs font-medium text-muted-foreground">Evidence</th>
+            <th scope="col" className="px-4 py-3 text-xs font-medium text-muted-foreground">Severity</th>
+            <th scope="col" className="px-4 py-3 text-xs font-medium text-muted-foreground">Rule</th>
+            <th scope="col" className="px-4 py-3 text-xs font-medium text-muted-foreground">Title</th>
+            <th scope="col" className="px-4 py-3 text-xs font-medium text-muted-foreground">OWASP</th>
+            <th scope="col" className="px-4 py-3 text-xs font-medium text-muted-foreground">Evidence</th>
           </tr>
         </thead>
         <tbody>
