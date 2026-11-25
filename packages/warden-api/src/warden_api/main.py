@@ -429,10 +429,24 @@ async def evaluate_policy(
             rule_ids=[],
         )
 
-    pack_ref = policy.pack_ref or "policies/packs/owasp-mcp-top10"
-    client = OPAClient(bundle_path=pack_ref)
+    pack_ref = policy.pack_ref or "owasp-mcp-top10"
+    # Prefer the OPA server (OPA_URL) — in compose OPA already has the pack
+    # loaded from /policies. Fall back to a local `opa` binary if OPA_URL is
+    # unset. Fail closed (deny) if neither is reachable.
+    opa_url = os.environ.get("OPA_URL", "").strip()
+    if opa_url:
+        client = OPAClient(server_url=opa_url)
+    else:
+        client = OPAClient(
+            opa_path=os.environ.get("OPA_BIN", "opa"),
+            bundle_path=pack_ref,
+        )
     try:
-        result = client.evaluate(body.input, policy_path="data.warden.tool_policy")
+        input_doc = dict(body.input)
+        # The Rego pack reads findings under input.scan.findings.
+        if "scan" not in input_doc and "findings" in input_doc:
+            input_doc = {"scan": {"findings": input_doc["findings"]}}
+        result = client.evaluate(input_doc, policy_path="data.warden.owasp")
     except Exception:  # noqa: BLE001 - OPA unreachable -> fail closed
         return PolicyDecisionOut(
             decision="deny",
@@ -441,9 +455,9 @@ async def evaluate_policy(
         )
 
     return PolicyDecisionOut(
-        decision=str(result["decision"]),
-        reasons=list(result["reasons"]),
-        rule_ids=list(result["rule_ids"]),
+        decision=str(result.decision.value),
+        reasons=list(result.reasons),
+        rule_ids=list(result.rule_ids),
     )
 
 

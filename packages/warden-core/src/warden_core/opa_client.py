@@ -110,7 +110,11 @@ class OPAClient:
     ) -> dict[str, Any]:
         import urllib.request
 
-        url = f"{self.server_url.rstrip('/') if self.server_url else ''}/v1/data/{policy_path}"
+        # policy_path may arrive as a dotted data ref (data.warden.owasp) or a
+        # slash path (warden/owasp). Normalise to a /v1/data/<path> URL.
+        path = policy_path.removeprefix("data.")
+        path = path.strip("/").replace(".", "/")
+        url = f"{self.server_url.rstrip('/') if self.server_url else ''}/v1/data/{path}"
         req = urllib.request.Request(
             url,
             data=json.dumps({"input": input_doc}).encode(),
@@ -123,11 +127,21 @@ class OPAClient:
 
     @staticmethod
     def _parse_opa_output(body: dict[str, Any]) -> dict[str, Any]:
-        """Extract decision/reasons/rule_ids from OPA eval result."""
-        result_set = body.get("result", [])
-        if not result_set:
+        """Extract decision/reasons/rule_ids from an OPA response.
+
+        Handles two shapes:
+        - `opa eval`: result is a LIST of {expressions:[{value:...}]}
+        - OPA HTTP `/v1/data`: result is the value DICT directly
+        """
+        result = body.get("result")
+        if isinstance(result, dict):
+            value = result
+        elif isinstance(result, list):
+            if not result:
+                return {"decision": Decision.DENY, "reasons": [], "rule_ids": []}
+            value = result[0].get("expressions", [{}])[0].get("value", {})
+        else:
             return {"decision": Decision.DENY, "reasons": [], "rule_ids": []}
-        value = result_set[0].get("expressions", [{}])[0].get("value", {})
         decision_str = str(value.get("decision", "deny")).lower()
         try:
             decision = Decision(decision_str)

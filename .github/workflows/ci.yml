@@ -211,6 +211,23 @@ jobs:
           curl -fsS http://localhost:8000/readyz
           curl -fsS http://localhost:8181/health
           curl -fsS -o /dev/null -w "web HTTP %{http_code}\n" http://localhost:3000/
+      - name: Policy evaluate through compose OPA (deny malicious / allow benign)
+        run: |
+          set -euo pipefail
+          pid=$(curl -fsS -X POST http://localhost:8000/policies \
+            -H 'Content-Type: application/json' \
+            -d '{"name":"smoke","pack_ref":"owasp-mcp-top10","body_json":{}}' \
+            | python -c "import sys,json; print(json.load(sys.stdin)['policy_id'])")
+          deny=$(curl -fsS -X POST "http://localhost:8000/policies/$pid/evaluate" \
+            -H 'Content-Type: application/json' \
+            -d '{"subject_type":"scan","subject_id":"s","input":{"findings":[{"rule_id":"AW-INJ-001","severity":"CRITICAL","title":"t"}]}}' \
+            | python -c "import sys,json; print(json.load(sys.stdin)['decision'])")
+          allow=$(curl -fsS -X POST "http://localhost:8000/policies/$pid/evaluate" \
+            -H 'Content-Type: application/json' \
+            -d '{"subject_type":"scan","subject_id":"s","input":{"findings":[{"rule_id":"AW-AUDIT-001","severity":"LOW","title":"t"}]}}' \
+            | python -c "import sys,json; print(json.load(sys.stdin)['decision'])")
+          echo "malicious -> $deny, benign -> $allow"
+          [ "$deny" = "deny" ] && [ "$allow" = "allow" ]
       - name: Dump logs on failure
         if: failure()
         run: docker compose logs --no-color --tail 200

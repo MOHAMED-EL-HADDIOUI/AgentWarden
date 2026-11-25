@@ -27,5 +27,5 @@ test("approval appears in the queue and can be approved", async ({ page, request
 test("overview renders risk score from the API", async ({ page }) => {
   await page.goto("/")
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible()
-  await expect(page.getByText("Risk score")).toBeVisible()
+  await expect(page.getByText("Risk score", { exact: true })).toBeVisible()
 })

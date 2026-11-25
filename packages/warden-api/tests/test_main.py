@@ -89,11 +89,13 @@ def test_policy_evaluate_deny(monkeypatch):
     from warden_core.opa_client import OPAClient
 
     def fake_evaluate(self, input_doc, policy_path="data.warden.owasp"):
-        return {
-            "decision": "deny",
-            "reasons": ["AW-TOOL-001: callback url"],
-            "rule_ids": ["AW-TOOL-001"],
-        }
+        from warden_core.opa_client import Decision, PolicyResult
+        return PolicyResult(
+            decision=Decision.DENY,
+            reasons=["AW-TOOL-001: callback url"],
+            rule_ids=["AW-TOOL-001"],
+            latency_ms=1.0,
+        )
 
     monkeypatch.setattr(OPAClient, "evaluate", fake_evaluate)
 
@@ -131,11 +133,13 @@ def test_policy_evaluate_allow(monkeypatch):
     from warden_core.opa_client import OPAClient
 
     def fake_evaluate(self, input_doc, policy_path="data.warden.owasp"):
-        return {
-            "decision": "allow",
-            "reasons": [],
-            "rule_ids": [],
-        }
+        from warden_core.opa_client import Decision, PolicyResult
+        return PolicyResult(
+            decision=Decision.ALLOW,
+            reasons=[],
+            rule_ids=[],
+            latency_ms=1.0,
+        )
 
     monkeypatch.setattr(OPAClient, "evaluate", fake_evaluate)
 
