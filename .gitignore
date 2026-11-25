@@ -56,4 +56,8 @@ Thumbs.db
 .python-version
 uv.lock
 apps/web/tsconfig.tsbuildinfo
+apps/web/test-results/
+apps/web/playwright-report/
+e2e_dev.db
+e2e_ci.db
 warden_dev.db

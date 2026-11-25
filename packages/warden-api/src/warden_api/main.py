@@ -23,12 +23,14 @@ import hashlib
 import json
 import logging
 import os
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from warden_api.db import (
@@ -114,6 +116,31 @@ app.add_middleware(
 
 _logger = logging.getLogger("warden-api")
 
+# ---------------------------------------------------------------------------
+# Metrics (P3): dependency-free Prometheus exposition. Counters live in-process;
+# label on the route template (not the raw path) so scan IDs cannot explode
+# cardinality. No org or payload data is exposed.
+# ---------------------------------------------------------------------------
+_metrics_lock = threading.Lock()
+_request_counts: dict[tuple[str, str, str], int] = {}
+_request_duration_sums: dict[tuple[str, str, str], float] = {}
+
+
+def _record_metric(method: str, path: str, status: int, duration_s: float) -> None:
+    key = (method, path, str(status))
+    with _metrics_lock:
+        _request_counts[key] = _request_counts.get(key, 0) + 1
+        _request_duration_sums[key] = _request_duration_sums.get(key, 0.0) + duration_s
+
+
+def _route_label(request: Request) -> str:
+    route = request.scope.get("route")
+    return getattr(route, "path", request.url.path)
+
+
+def _prom_label(value: str) -> str:
+    return value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+
 
 @app.middleware("http")
 async def _request_logging(request: Request, call_next):
@@ -123,13 +150,15 @@ async def _request_logging(request: Request, call_next):
     except Exception:
         _logger.exception("request failed: %s %s", request.method, request.url.path)
         raise
-    duration_ms = (time.time() - start) * 1000
+    duration_s = time.time() - start
+    path = _route_label(request)
+    _record_metric(request.method, path, response.status_code, duration_s)
     _logger.info(
         "%s %s %s %.1fms",
         request.method,
-        request.url.path,
+        path,
         response.status_code,
-        duration_ms,
+        duration_s * 1000,
     )
     return response
 
@@ -150,6 +179,47 @@ async def healthz() -> dict[str, str]:
 @app.get("/readyz")
 async def readyz() -> dict[str, str]:
     return {"status": "ready"}
+
+
+@app.get("/metrics", include_in_schema=False)
+async def metrics() -> PlainTextResponse:
+    with _metrics_lock:
+        counts = dict(_request_counts)
+        sums = dict(_request_duration_sums)
+    lines = [
+        "# HELP warden_http_requests_total Total HTTP requests by route.",
+        "# TYPE warden_http_requests_total counter",
+    ]
+    for (method, path, status), count in sorted(counts.items()):
+        labels = (
+            f'method="{_prom_label(method)}",'
+            f'path="{_prom_label(path)}",'
+            f'status="{_prom_label(status)}"'
+        )
+        lines.append(f"warden_http_requests_total{{{labels}}} {count}")
+    lines += [
+        "# HELP warden_http_request_duration_seconds_sum Cumulative request time.",
+        "# TYPE warden_http_request_duration_seconds_sum counter",
+    ]
+    for (method, path, status), total in sorted(sums.items()):
+        labels = (
+            f'method="{_prom_label(method)}",'
+            f'path="{_prom_label(path)}",'
+            f'status="{_prom_label(status)}"'
+        )
+        lines.append(f"warden_http_request_duration_seconds_sum{{{labels}}} {total:.6f}")
+    lines += [
+        "# HELP warden_http_request_duration_seconds_count Request count for latency.",
+        "# TYPE warden_http_request_duration_seconds_count counter",
+    ]
+    for (method, path, status), count in sorted(counts.items()):
+        labels = (
+            f'method="{_prom_label(method)}",'
+            f'path="{_prom_label(path)}",'
+            f'status="{_prom_label(status)}"'
+        )
+        lines.append(f"warden_http_request_duration_seconds_count{{{labels}}} {count}")
+    return PlainTextResponse("\n".join(lines) + "\n", media_type="text/plain; version=0.0.4")
 
 
 # ---------------------------------------------------------------------------
@@ -191,6 +261,40 @@ async def create_scan(
     )
     db.commit()
     return {"scan_id": scan.id}
+
+
+@app.get("/scans")
+async def list_scans(
+    org: str = Depends(current_org),
+    limit: int = Query(50, ge=1, le=200),
+    db: Session = Depends(get_session),  # noqa: B008
+) -> dict[str, Any]:
+    scans = (
+        db.query(Scan)
+        .filter_by(org_id=org)
+        .order_by(Scan.started_at.desc())
+        .limit(limit)
+        .all()
+    )
+    items: list[dict[str, Any]] = []
+    for s in scans:
+        findings_count = db.query(Finding).filter_by(scan_run_id=s.id).count()
+        duration = None
+        if s.finished_at and s.started_at:
+            duration = round((s.finished_at - s.started_at).total_seconds(), 2)
+        items.append(
+            {
+                "id": s.id,
+                "org_id": s.org_id,
+                "commit": s.commit_sha or "-",
+                "status": s.status,
+                "findings": findings_count,
+                "duration": duration,
+                "llm": s.llm_enabled,
+                "started_at": s.started_at.isoformat(),
+            }
+        )
+    return {"org_id": org, "count": len(items), "scans": items}
 
 
 @app.get("/scans/{scan_id}")

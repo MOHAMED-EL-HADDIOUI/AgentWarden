@@ -336,3 +336,28 @@ def test_redteam_detection_rate_meets_threshold():
     assert rate >= 0.90, f"detection rate {rate:.0%} below 90% threshold"
 
 
+
+
+# ---- metrics (P3) ----
+def test_metrics_exposes_request_counters():
+    client.get("/healthz")
+    r = client.get("/metrics")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/plain")
+    body = r.text
+    assert "warden_http_requests_total" in body
+    assert 'path="/healthz"' in body
+    assert "warden_http_request_duration_seconds_sum" in body
+    assert "warden_http_request_duration_seconds_count" in body
+
+
+def test_list_scans_envelope():
+    created = client.post("/scans?org_id=org-list", json={"path": "/tmp/x", "offline": True})
+    assert created.status_code == 201
+    r = client.get("/scans?org_id=org-list")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["org_id"] == "org-list"
+    assert isinstance(body["scans"], list)
+    assert any(s["id"] == created.json()["scan_id"] for s in body["scans"])
+    assert {"id", "commit", "status", "findings", "duration", "llm"} <= set(body["scans"][0])

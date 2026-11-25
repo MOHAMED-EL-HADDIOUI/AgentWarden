@@ -13,8 +13,15 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json()
 }
 
+function listFrom<T>(payload: any, key: string): T[] {
+  if (Array.isArray(payload)) return payload
+  const items = payload?.[key]
+  return Array.isArray(items) ? items : []
+}
+
 export async function getScans() {
-  return apiFetch<any[]>("/scans")
+  const data = await apiFetch<any>("/scans")
+  return listFrom<any>(data, "scans")
 }
 
 export async function getScan(scanId: string) {
@@ -22,7 +29,8 @@ export async function getScan(scanId: string) {
 }
 
 export async function getServers() {
-  return apiFetch<any[]>("/inventory/servers")
+  const data = await apiFetch<any>("/inventory/servers")
+  return listFrom<any>(data, "servers")
 }
 
 export async function getServer(serverId: string) {
@@ -30,11 +38,19 @@ export async function getServer(serverId: string) {
 }
 
 export async function getPolicies() {
-  return apiFetch<any[]>("/policies")
+  const data = await apiFetch<any>("/policies")
+  return listFrom<any>(data, "policies")
 }
 
 export async function getApprovals() {
-  return apiFetch<any[]>("/approvals")
+  const data = await apiFetch<any>("/approvals")
+  return listFrom<any>(data, "approvals").map((a: any) => ({
+    ...a,
+    session: a.session ?? a.session_ref,
+    server: a.server ?? a.server_id ?? "-",
+    tool: a.tool ?? a.tool_name,
+    requested: a.requested ?? a.requested_at,
+  }))
 }
 
 export async function decideApproval(approvalId: string, decision: "approve" | "deny") {
@@ -45,7 +61,12 @@ export async function decideApproval(approvalId: string, decision: "approve" | "
 }
 
 export async function getAudit() {
-  return apiFetch<any[]>("/audit")
+  const data = await apiFetch<any>("/audit")
+  return listFrom<any>(data, "events").map((e: any) => ({
+    ...e,
+    server: e.server ?? e.server_id ?? "-",
+    tool: e.tool ?? e.tool_name,
+  }))
 }
 
 export async function getAuditVerify() {
