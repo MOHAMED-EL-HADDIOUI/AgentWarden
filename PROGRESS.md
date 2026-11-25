@@ -2,6 +2,15 @@
 
 Format: one line per milestone/decision. Updated after each milestone. Newest first.
 
+## 2026-11-25 — P4 gate (e2e/a11y/CORS) + MCP-09 rule; remaining gaps closed
+- P4 gate verified for real: Playwright 9/9 (7 axe a11y routes + 2 happy path), vitest 6, tsc clean, next build 11 routes
+- fixed: dashboard browser->API calls failed with "Failed to fetch" because compose never set `WARDEN_CORS_ORIGINS`; added explicit allow-list (localhost/127.0.0.1 :3000/:3100), never wildcard+credentials
+- API: dependency-free Prometheus `/metrics` (route-template labels; no org/payload data) + test
+- ci.yml: new `e2e` job (sqlite API + `next start` + Playwright chromium; traces uploaded on failure)
+- AW-CFG-001 covers MCP-09 Shadow MCP Servers (unpinned/remote launch source, no declared tool list); fixtures + RT-031 added; all 10 OWASP categories now have a rule
+- verified: core 92.22% cov, api 20, gateway 11, ruff clean, catalog --check, owasp gate 32 labels, redteam 31/31 (0 FN)
+- commits: 0227e95 (P4/P3 + CLAUDE.md), ef54818 (AW-CFG-001)
+
 ## 2026-11-23 — Phase 2 B6 bias/appeal path done
 - `docs/appeal-and-suppression.md`: false-positive sources, reason-required ignores, fairness posture, limits
 - ignore suppression now emits `suppressed: <rule> <path> (<reason>)` on stderr (FR-5) + regression test
@@ -115,7 +124,7 @@ signed release artifacts, risk-score doc, ≥5 ADRs, CONTRIBUTING + good-first-i
 - [x] Docs: architecture, threat model, rule catalog, risk score, 5 ADRs, quickstart
 - [x] CI: lint/type/test/redteam all required; coverage gate enforced
 - [x] No hardcoded secrets; no LLM calls without flag (llm.enabled default false)
-- [ ] Dashboard Playwright smoke — Next.js web app not yet built (deferred)
+- [x] Dashboard Playwright smoke — 9/9 locally 2026-11-25 (7 axe a11y + 2 happy path)
 - [ ] Signed release artifacts — requires GitHub release run
 ## 2026-11-17 — M2 policy engine + GitHub Action done
 - packages/warden-core: warden_core/opa_client.py (local opa eval binary + OPA HTTP sidecar; structured decision/reasons/rule_ids output; degrades gracefully without binary)

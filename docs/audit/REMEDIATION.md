@@ -68,6 +68,7 @@ Update this file after every task: status + evidence (exact command + output tai
 | C4 | Medium | P4 | done* | WCAG pass: skip-to-content link, `aria-current="page"` nav state (usePathname + Next `<Link>`), labeled sidebar `<aside>`, `<label>`s on all settings inputs/checkbox, `<caption>` + `scope` on every table, `aria-hidden` on decorative icons, darkened `--muted-foreground` (215 20% 34%), `prefers-reduced-motion` handling; tsc/test/build green |
 | C5 | Low/Med | P4 | done* | Unified on `components/ui/table.tsx` (dashboard findings now uses the shared table); dark-mode toggle added; version comes from `package.json` via `next.config.js` (no hardcoded `v0.1.0`); system font stack (no build-time Google Fonts fetch) |
 | C6 | Low | P4 | done* | Root metadata adds OpenGraph + Twitter cards, `applicationName`, viewport `theme-color` (light/dark); `app/icon.svg`, `app/manifest.ts`, `app/robots.ts` added |
+| C7 | High | P4 | done | 2026-11-25, commit 0227e95 — dashboard browser→API calls blocked by missing CORS allow-list (compose never set `WARDEN_CORS_ORIGINS` → `fetch` "Failed to fetch"); explicit allow-list added (localhost/127.0.0.1 :3000/:3100), never wildcard+credentials. Playwright e2e green locally: **9/9** (7 axe a11y routes + 2 happy-path), traces uploaded on failure; new `e2e` CI job (sqlite API + `next start` + chromium). |
 
 ### P5 — Tests, supply chain, truth
 | ID | Sev | Phase | Status | Evidence |
@@ -207,7 +208,7 @@ Blocked: compose job runtime — verified locally with Docker Desktop (`up --bui
 - P1 gate: `uvicorn warden_api.main:app` + compose `--wait` green; new authz/chain tests fail-before/pass-after; paste tails.
 - P2 gate: `opa check --strict` + `opa test` green in CI; red-team per-attack assertion passes; labeled-corpus precision/recall reported.
 - P3 gate: secret-corpus LLM test proves no outbound payload contains the secret fixture; `/metrics` live; real OPA-inclusive latency recorded.
-- P4 gate: web-design-guidelines review 0 high findings; axe-core in Playwright green; E2E happy path against compose.
+- P4 gate: web-design-guidelines review 0 high findings; axe-core in Playwright green; E2E happy path against compose. **PASSED locally 2026-11-25 (sqlite backing store, not compose): 9/9 Playwright, 0 serious/critical axe violations.**
 - P5 gate / CLOSEOUT: whole-audit checklist re-run; `docs/audit/CLOSEOUT.md` maps finding → commit → evidence.
 
 ## Awaiting approval
