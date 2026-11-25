@@ -2,6 +2,22 @@
 
 Format: one line per milestone/decision. Updated after each milestone. Newest first.
 
+## 2026-11-25 (2) — real compose verified; API<->OPA policy fixed; deps zero-CVE
+- Docker brought up: `docker compose up -d --build --wait` exit 0, all 7 services healthy
+- e2e **9/9 against the real compose stack** (Postgres/Redis/ClickHouse/OPA), not sqlite
+- fixed policy evaluation (was failing closed everywhere, never rating):
+  - compose OPA launched with no policy path -> packs never loaded (added `/policies`)
+  - API ignored `OPA_URL` -> now HTTP eval vs compose OPA (local-binary fallback)
+  - `_parse_opa_output` assumed eval list shape; `/v1/data` returns a dict -> handle both
+  - `_eval_http` produced `/v1/data/data.warden.owasp` (double prefix) -> normalised
+  - `evaluate_policy` treated `PolicyResult` as a dict -> use the dataclass
+- verified: malicious -> `deny` (with reason), benign -> `allow`, through compose OPA
+- web deps: next 15.0.0 -> 15.5.29; vitest/vite/postcss patched; unused zod removed;
+  `pnpm audit` -> **no known vulnerabilities** (was 20 incl. 3 critical)
+- CI: compose job asserts the deny/allow policy path
+- gates: core 92.83% cov, api 20, gateway 11, ruff clean, redteam 31/31, catalog/owasp/deps OK
+- commit: 481363a
+
 ## 2026-11-25 — P4 gate (e2e/a11y/CORS) + MCP-09 rule; remaining gaps closed
 - P4 gate verified for real: Playwright 9/9 (7 axe a11y routes + 2 happy path), vitest 6, tsc clean, next build 11 routes
 - fixed: dashboard browser->API calls failed with "Failed to fetch" because compose never set `WARDEN_CORS_ORIGINS`; added explicit allow-list (localhost/127.0.0.1 :3000/:3100), never wildcard+credentials

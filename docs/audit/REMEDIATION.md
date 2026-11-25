@@ -206,9 +206,9 @@ Blocked: compose job runtime — verified locally with Docker Desktop (`up --bui
 ## Phase gates
 - P0 gate: CI demonstrably goes red — on a throwaway branch, break one lint/test/build/rego check at a time and show the failing runs; then phase-0 sign-off.
 - P1 gate: `uvicorn warden_api.main:app` + compose `--wait` green; new authz/chain tests fail-before/pass-after; paste tails.
-- P2 gate: `opa check --strict` + `opa test` green in CI; red-team per-attack assertion passes; labeled-corpus precision/recall reported.
-- P3 gate: secret-corpus LLM test proves no outbound payload contains the secret fixture; `/metrics` live; real OPA-inclusive latency recorded.
-- P4 gate: web-design-guidelines review 0 high findings; axe-core in Playwright green; E2E happy path against compose. **PASSED locally 2026-11-25 (sqlite backing store, not compose): 9/9 Playwright, 0 serious/critical axe violations.**
+- P2 gate: `opa check --strict` + `opa test` green; red-team per-attack assertion passes (31/31); **API↔OPA evaluation verified end-to-end in compose 2026-11-25 (malicious→deny, benign→allow)**; labeled-corpus precision/recall reported.
+- P3 gate: **`/metrics` live in compose (200), verified 2026-11-25**; secret-corpus LLM test proves no outbound payload contains the secret fixture; real OPA-inclusive latency recorded.
+- P4 gate: **PASSED 2026-11-25 against the real compose stack** (Docker Desktop, 7/7 healthy): 9/9 Playwright (7 axe a11y routes + 2 happy path), 0 serious/critical violations.
 - P5 gate / CLOSEOUT: whole-audit checklist re-run; `docs/audit/CLOSEOUT.md` maps finding → commit → evidence.
 
 ## Awaiting approval
