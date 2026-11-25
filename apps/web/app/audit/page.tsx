@@ -137,7 +137,7 @@ export default function Audit() {
                 <TableCell>{e.actor}</TableCell>
                 <TableCell>{e.server}</TableCell>
                 <TableCell className="text-xs font-mono">{e.tool}</TableCell>
-                <TableCell className={`font-medium ${e.decision === "deny" ? "text-destructive" : "text-green-600"}`}>{e.decision}</TableCell>
+                <TableCell className={`font-medium ${e.decision === "deny" ? "text-destructive" : "text-green-700 dark:text-green-400"}`}>{e.decision}</TableCell>
                 <TableCell className="text-xs text-muted-foreground font-mono">{e.rule_ids?.join(", ") || "-"}</TableCell>
                 <TableCell className="text-xs font-mono text-muted-foreground">{e.row_hash}</TableCell>
               </TableRow>

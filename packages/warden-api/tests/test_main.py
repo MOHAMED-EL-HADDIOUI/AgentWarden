@@ -365,3 +365,46 @@ def test_list_scans_envelope():
     assert isinstance(body["scans"], list)
     assert any(s["id"] == created.json()["scan_id"] for s in body["scans"])
     assert {"id", "commit", "status", "findings", "duration", "llm"} <= set(body["scans"][0])
+
+
+# ---- audit chain integrity ----
+def test_audit_chain_verifies_after_append():
+    """Regression: aware-write vs naive-read ts broke every chain (#481363a)."""
+    for i in range(3):
+        r = client.post("/audit?org_id=org-chain", json={
+            "ts": "2026-01-01T00:00:00Z",
+            "actor": "bob",
+            "server_id": "srv",
+            "tool_name": f"t{i}",
+            "arguments_digest": "sha256:d",
+            "decision": "allow",
+            "rule_ids": [],
+        })
+        assert r.status_code == 201, r.text
+    v = client.get("/audit/verify?org_id=org-chain").json()
+    assert v["valid"] is True, v
+    assert v["row_count"] >= 3
+    assert v["first_broken_row"] is None
+
+
+def test_audit_chain_detects_tamper():
+    from warden_api.db import AuditEvent, SessionLocal
+
+    client.post("/audit?org_id=org-tamper", json={
+        "ts": "2026-01-01T00:00:00Z",
+        "actor": "c",
+        "tool_name": "x",
+        "arguments_digest": "sha256:d",
+        "decision": "allow",
+        "rule_ids": [],
+    })
+    db = SessionLocal()
+    try:
+        row = db.query(AuditEvent).filter_by(org_id="org-tamper").first()
+        row.decision = "deny"  # tamper without rehashing
+        db.commit()
+    finally:
+        db.close()
+    v = client.get("/audit/verify?org_id=org-tamper").json()
+    assert v["valid"] is False
+    assert v["first_broken_row"] == 0

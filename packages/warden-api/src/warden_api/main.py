@@ -556,6 +556,18 @@ async def decide_approval(
 # ---------------------------------------------------------------------------
 # Audit (§8.2)
 # ---------------------------------------------------------------------------
+def _canonical_ts(ts: datetime) -> str:
+    """Stable timestamp string for hash chaining.
+
+    Normalise to UTC and drop tzinfo: the append path hashes an aware
+    datetime (`...+00:00`) but Postgres returns it naive on read, which made
+    `ts.isoformat()` differ between write and verify and broke every chain.
+    """
+    if ts.tzinfo is not None:
+        ts = ts.astimezone(timezone.utc).replace(tzinfo=None)
+    return ts.isoformat()
+
+
 class AuditEventIn(BaseModel):
     ts: str
     actor: str
@@ -586,7 +598,7 @@ async def append_audit(
     prev = prev_row.row_hash if prev_row else "genesis"
 
     row_hash_input = {
-        "ts": ts.isoformat(),
+        "ts": _canonical_ts(ts),
         "org_id": org,
         "actor": body.actor,
         "server_id": body.server_id,
@@ -685,7 +697,7 @@ async def verify_audit(
                 "first_broken_row": idx,
             }
         expected_input = {
-            "ts": e.ts.isoformat(),
+            "ts": _canonical_ts(e.ts),
             "org_id": e.org_id,
             "actor": e.actor,
             "server_id": e.server_id,
