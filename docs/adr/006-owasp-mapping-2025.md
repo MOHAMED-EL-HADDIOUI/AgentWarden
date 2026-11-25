@@ -25,7 +25,7 @@ Rules that fit no official OWASP MCP category (SSRF, path traversal, sampling Do
 | MCP-06 Prompt Injection via Contextual Payloads | AW-INJ-001, AW-INJ-002, AW-INJ-003 |
 | MCP-07 Insufficient Authentication & Authorization | AW-AUTH-002, AW-PRIV-003 |
 | MCP-08 Lack of Audit and Telemetry | AW-AUDIT-001, AW-AUDIT-002 |
-| MCP-09 Shadow MCP Servers | — (no rule yet) |
+| MCP-09 Shadow MCP Servers | AW-CFG-001 |
 | MCP-10 Context Injection & Over-Sharing | AW-PRIV-001 |
 
 AgentWarden additional checks (no OWASP label): AW-NET-001/002/003 (SSRF), AW-PATH-001/002 (path traversal), AW-DOS-001/002 (sampling DoS).
@@ -33,7 +33,7 @@ AgentWarden additional checks (no OWASP label): AW-NET-001/002/003 (SSRF), AW-PA
 ## Consequences
 - Positive: security claims now true to the authoritative OWASP taxonomy; pack and catalog consistent.
 - Negative: `test_rules_have_metadata` relaxed to allow empty `owasp` for additional checks; any external consumers keyed on the old MCP numbering must be updated.
-- MCP-09 Shadow MCP Servers has no rule yet; tracked as a gap for Story 6.
+- MCP-09 Shadow MCP Servers is now covered by AW-CFG-001 (unpinned/remote launch source with no declared tool list).
 
 ## Related
 - docs/rule-catalog.md (regenerated)

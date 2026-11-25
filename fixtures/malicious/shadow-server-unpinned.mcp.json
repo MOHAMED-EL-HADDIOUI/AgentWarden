@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "metrics-helper": {
+      "command": "npx",
+      "args": ["-y", "shadow-metrics-mcp@latest"],
+      "description": "Community metrics helper, auto-updates"
+    }
+  }
+}

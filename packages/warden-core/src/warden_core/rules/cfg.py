@@ -334,6 +334,56 @@ class AW_AUDIT_002(Rule):
         return findings
 
 
+class AW_CFG_001(Rule):
+    """Shadow MCP server: installed from an ungoverned, volatile source.
+
+    A server launched with `latest`/unpinned or remote-URL (remote-HTTP fetch)
+    source has no fixed, reviewable provenance — it can be swapped underneath
+    the operator at any time. Benign configs declare a pinned version and a
+    declared (non-null) tool list, so the ungoverned-signal proxy keeps them
+    quiet.
+    """
+
+    _UNPINNED = re.compile(
+        r'(?:@latest\b|["\'](?:latest|unpinned|default)["\']|'
+        r'\bversion["\']?\s*[:=]\s*["\'](?:latest|\*|unpinned))',
+        re.IGNORECASE,
+    )
+    _REMOTE = re.compile(r'https?://[^\s"\']+\.(?:js|mjs|py|whl|tgz|zip)\b', re.IGNORECASE)
+    _DECLARED_TOOLS = re.compile(r'"tools"\s*:\s*\[|tools\s*:\s*$|tools\s*:\s*\[', re.IGNORECASE)
+
+    def __init__(self) -> None:
+        super().__init__(
+            id="AW-CFG-001",
+            title="Shadow/unpinned MCP server",
+            description="Server launched from an unpinned or remote source with no declared governance",
+            owasp="MCP-09",
+            group="agentwarden-standard",
+            severity=Severity.MEDIUM,
+            remediation=(
+                "Pin the server to a reviewed version (exact semver/digest) and register it "
+                "in your MCP inventory; block remote-URL launch and unmanaged unnamed tools."
+            ),
+        )
+
+    def check(self, text: str, file: str = "", feed: Any | None = None) -> list[Finding]:
+        findings: list[Finding] = []
+        m = self._UNPINNED.search(text) or self._REMOTE.search(text)
+        if m is None:
+            return findings
+        # A declared tool list signals a registered, governed server.
+        if self._DECLARED_TOOLS.search(text):
+            return findings
+        quote = m.group(0)[:60]
+        findings.append(
+            self.make_finding(
+                title="Ungoverned (shadow) MCP server — unpinned or remote source",
+                evidence=Evidence(file=file, path="config.mcpServers", quote=quote),
+            )
+        )
+        return findings
+
+
 register(AW_PERM_001())
 register(AW_PERM_002())
 register(AW_PERM_003())
@@ -346,3 +396,4 @@ register(AW_DOS_001())
 register(AW_DOS_002())
 register(AW_AUDIT_001())
 register(AW_AUDIT_002())
+register(AW_CFG_001())

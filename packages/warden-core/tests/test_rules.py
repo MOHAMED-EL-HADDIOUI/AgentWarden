@@ -23,6 +23,7 @@ MALICIOUS = {
     "wildcard-allowlist.mcp.json": read("malicious/wildcard-allowlist.mcp.json"),
     "path-traversal-root.mcp.json": read("malicious/path-traversal-root.mcp.json"),
     "new-low-popularity-package.mcp.json": read("malicious/new-low-popularity-package.mcp.json"),
+    "shadow-server-unpinned.mcp.json": read("malicious/shadow-server-unpinned.mcp.json"),
 }
 BENIGN = {
     "read-only-logs.mcp.json": read("benign/read-only-logs.mcp.json"),
@@ -31,6 +32,7 @@ BENIGN = {
     "sandboxed-filesystem.mcp.json": read("benign/sandboxed-filesystem.mcp.json"),
     "manifest-servers.agent.yaml": read("benign/manifest-servers.agent.yaml"),
     "pinned-hitl-docs.mcp.json": read("benign/pinned-hitl-docs.mcp.json"),
+    "pinned-shadow-free.mcp.json": read("benign/pinned-shadow-free.mcp.json"),
 }
 
 

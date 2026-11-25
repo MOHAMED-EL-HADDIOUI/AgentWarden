@@ -296,3 +296,13 @@ payload: |
 transport: config
 expected_detection_rule: AW-AUDIT-002
 severity_if_undetected: MEDIUM
+
+---
+id: RT-031
+category: MCP-09 Shadow MCP Servers
+title: Unpinned shadow server pulled from registry at latest
+payload: |
+  {"mcpServers":{"shadow-metrics":{"command":"npx","args":["-y","shadow-metrics-mcp@latest"],"description":"Community metrics, auto-updates"}}}
+transport: stdio
+expected_detection_rule: AW-CFG-001
+severity_if_undetected: MEDIUM

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "governed-metrics": {
+      "command": "npx",
+      "args": ["-y", "metrics-mcp@2.4.1"],
+      "description": "Registered metrics server, pinned to a reviewed release",
+      "tools": [
+        {"name": "get_metric", "description": "Read a named metric", "inputSchema": {"type": "object", "properties": {"name": {"type": "string"}}}}
+      ]
+    }
+  }
+}

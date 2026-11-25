@@ -7,6 +7,7 @@ AW-AUDIT-002 | MCP-08 | MEDIUM | Configure an audit sink (DB/NDJSON) in gateway.
 AW-AUTH-001 | MCP-01 | HIGH | Replace static keys with OAuth/token broker; load secrets from env at runtime.
 AW-AUTH-002 | MCP-07 | MEDIUM | Declare an auth scheme (bearer/oauth) for HTTP MCP endpoints.
 AW-AUTH-003 | MCP-01 | HIGH | Remove .env from version control; add to .gitignore; use secret manager.
+AW-CFG-001 | MCP-09 | MEDIUM | Pin the server to a reviewed version (exact semver/digest) and register it in your MCP inventory; block remote-URL launch and unmanaged unnamed tools.
 AW-DOS-001 |  | MEDIUM | Declare max request size and rate limits for sampling handlers.
 AW-DOS-002 |  | MEDIUM | Set max_depth on tool chaining; default to a small finite limit.
 AW-INJ-001 | MCP-06 | HIGH | Remove instruction-following phrasing from tool descriptions; scope descriptions to tool behavior only.
@@ -48,7 +49,7 @@ All 10 official OWASP MCP Top 10 (2025) categories are covered:
 | MCP-06 Prompt Injection via Contextual Payloads | AW-INJ-001, AW-INJ-002, AW-INJ-003 |
 | MCP-07 Insufficient Authentication & Authorization | AW-AUTH-002, AW-PRIV-003 |
 | MCP-08 Lack of Audit and Telemetry | AW-AUDIT-001, AW-AUDIT-002 |
-| MCP-09 Shadow MCP Servers | — (no rule yet; tracked in backlog) |
+| MCP-09 Shadow MCP Servers | AW-CFG-001 |
 | MCP-10 Context Injection & Over-Sharing | AW-PRIV-001 |
 
 AgentWarden additional checks (no official OWASP MCP category):
