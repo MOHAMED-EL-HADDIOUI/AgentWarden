@@ -13,6 +13,10 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     trace: "retain-on-failure",
+    // Entrance animations (animate-fade-up) would otherwise be sampled
+    // mid-opacity by axe, producing false color-contrast failures. Reduced
+    // motion also exercises the prefers-reduced-motion path we ship.
+    reducedMotion: "reduce",
   },
   webServer: process.env.PW_BASE_URL
     ? undefined

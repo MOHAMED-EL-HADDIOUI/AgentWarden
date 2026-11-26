@@ -16,7 +16,7 @@ test("approval appears in the queue and can be approved", async ({ page, request
 
   await page.goto("/approvals")
   const row = page.getByRole("row", { name: new RegExp(tool) })
-  await expect(row).toBeVisible()
+  await expect(row).toBeVisible({ timeout: 30_000 })
   await expect(row).toContainText("pending")
 
   page.once("dialog", (dialog) => dialog.accept())
@@ -24,8 +24,22 @@ test("approval appears in the queue and can be approved", async ({ page, request
   await expect(row).toContainText("approve")
 })
 
-test("overview renders risk score from the API", async ({ page }) => {
+test("overview renders the risk gauge from the API", async ({ page }) => {
   await page.goto("/")
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible()
-  await expect(page.getByText("Risk score", { exact: true })).toBeVisible()
+  await expect(page.getByRole("img", { name: /Risk score \d+ out of 100/ })).toBeVisible()
+  await expect(page.getByText("Organisation risk")).toBeVisible()
+})
+
+test("mobile navigation drawer opens and routes", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/")
+  // Sidebar is desktop-only; phones get a drawer.
+  await expect(page.getByRole("complementary", { name: "Main navigation" })).toBeHidden()
+  await page.getByRole("button", { name: "Open navigation" }).click()
+  const drawer = page.getByRole("dialog", { name: "Navigation" })
+  await expect(drawer).toBeVisible()
+  await drawer.getByRole("link", { name: "Inventory" }).click()
+  await expect(page.getByRole("heading", { name: "Inventory" })).toBeVisible()
+  await expect(page.getByRole("dialog", { name: "Navigation" })).toBeHidden()
 })

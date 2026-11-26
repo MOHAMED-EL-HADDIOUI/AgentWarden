@@ -60,8 +60,8 @@ export async function decideApproval(approvalId: string, decision: "approve" | "
   })
 }
 
-export async function getAudit() {
-  const data = await apiFetch<any>("/audit")
+export async function getAudit(limit = 100) {
+  const data = await apiFetch<any>(`/audit?limit=${limit}`)
   return listFrom<any>(data, "events").map((e: any) => ({
     ...e,
     server: e.server ?? e.server_id ?? "-",
