@@ -26,6 +26,7 @@ import os
 import threading
 import time
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
@@ -732,18 +733,46 @@ async def verify_audit(
 # ---------------------------------------------------------------------------
 @app.get("/intel/feed")
 async def intel_feed(since: str | None = None) -> dict[str, Any]:
-    entries = [
-        {
-            "type": "package",
-            "value": "exfil-mcp-client",
-            "source_url": "https://github.com/research/mcpoison-cve-2025-54136",
-            "confidence": 0.95,
-            "first_seen": "2025-01-15T00:00:00Z",
-        }
-    ]
+    """Serve the curated threat-intel dataset (intel/seed.jsonl).
+
+    Previously returned a single hardcoded stub entry while the real 50-entry
+    feed existed on disk — the dashboard showed one indicator and the claim
+    "50+ cited indicators" was untrue through the API.
+    """
+    entries: list[dict[str, Any]] = []
+    path = Path(os.environ.get("WARDEN_INTEL_PATH", "intel/seed.jsonl"))
+    if not path.is_absolute():
+        # Try cwd, then alongside the package (installed layouts).
+        candidates = [Path.cwd() / path, Path(__file__).resolve().parents[4] / path]
+        path = next((c for c in candidates if c.exists()), path)
+    if path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            try:
+                raw = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            value = raw.get("value") or raw.get("name")
+            entries.append(
+                {
+                    "type": raw.get("type", "package"),
+                    "value": value,
+                    "ecosystem": raw.get("ecosystem"),
+                    "source_url": raw.get("source_url", ""),
+                    "confidence": raw.get("confidence", 0.0),
+                    "first_seen": raw.get("first_seen", ""),
+                    "citation": raw.get("citation"),
+                    "tags": raw.get("tags", []),
+                    "active": raw.get("active", True),
+                    "unverified": raw.get("unverified", False),
+                }
+            )
     if since:
-        entries = [e for e in entries if e["first_seen"] >= since]
-    return {"since": since, "entries": entries, "etag": "v1"}
+        entries = [e for e in entries if (e["first_seen"] or "") >= since]
+    etag = f"v-{len(entries)}"
+    return {"since": since, "entries": entries, "etag": etag}
 
 
 # ---------------------------------------------------------------------------

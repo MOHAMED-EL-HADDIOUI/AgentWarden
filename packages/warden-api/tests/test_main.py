@@ -408,3 +408,27 @@ def test_audit_chain_detects_tamper():
     v = client.get("/audit/verify?org_id=org-tamper").json()
     assert v["valid"] is False
     assert v["first_broken_row"] == 0
+
+
+# ---- intel feed (FR-42) ----
+def test_intel_feed_serves_real_dataset():
+    """The feed must serve intel/seed.jsonl, not a hardcoded 1-entry stub."""
+    r = client.get("/intel/feed")
+    assert r.status_code == 200
+    body = r.json()
+    entries = body["entries"]
+    assert len(entries) >= 50, f"expected the curated feed (>=50), got {len(entries)}"
+    # Every served entry must be usable by the dashboard.
+    for e in entries:
+        assert e.get("type")
+        assert e.get("value")
+    types = {e["type"] for e in entries}
+    assert "package" in types
+    # Known indicator from seed.jsonl
+    assert any(e["value"] == "exfil-mcp-client" for e in entries)
+
+
+def test_intel_feed_since_filter():
+    r = client.get("/intel/feed", params={"since": "2099-01-01"})
+    assert r.status_code == 200
+    assert r.json()["entries"] == []

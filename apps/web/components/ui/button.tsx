@@ -34,9 +34,13 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       aria-busy={loading || undefined}
       className={cn(
         "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium",
-        "transition-all duration-150 ease-out",
+        "transition-colors duration-150 ease-out",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-        "disabled:pointer-events-none disabled:opacity-50",
+        "disabled:pointer-events-none",
+        // Fade genuine "unavailable" state only. A button that is busy keeps
+        // full contrast (the spinner conveys progress) — fading during load
+        // produced a transient low-contrast frame that axe samples.
+        disabled && !loading && "opacity-50",
         "active:scale-[0.98]",
         variants[variant ?? "default"],
         sizes[size ?? "default"],

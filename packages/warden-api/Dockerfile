@@ -5,6 +5,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 COPY packages/warden-core /tmp/warden-core
 COPY packages/warden-api /tmp/warden-api
+# Threat-intel dataset served by GET /intel/feed (FR-42).
+COPY intel /app/intel
 RUN pip install --no-cache-dir -e /tmp/warden-core -e /tmp/warden-api
 RUN useradd --system --uid 10001 --create-home warden
 USER warden
