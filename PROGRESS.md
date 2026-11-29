@@ -2,6 +2,22 @@
 
 Format: one line per milestone/decision. Updated after each milestone. Newest first.
 
+## 2026-11-29 — v0.1.0-rc1 published (unsigned); real intel feed; a11y flakes fixed
+- **Release**: `v0.1.0-rc1` (pre-release) published with 8 artifacts + SHA256SUMS.
+  9 assets verified; checksums `OK`; wheels installed into a clean venv and
+  `warden scan fixtures/malicious` exits 1 with 15 findings.
+  **Artifacts are UNSIGNED** — GitHub allocates no Actions runners on this repo
+  and the local machine's Windows Code Integrity policy (enforcement=2) refuses
+  to execute the cosign binary. Signed v0.1.0 still requires working CI.
+- fix(api): `/intel/feed` now serves the real `intel/seed.jsonl` (50 indicators:
+  36 package, 14 domain) instead of a 1-entry hardcoded stub; Dockerfile copies
+  `intel/`; 2 tests added (feed >=50, since-filter).
+- fix(web): a11y suite flake root-caused — the busy Refresh button cleared
+  `disabled` before its opacity transition, so axe sampled a live control at
+  opacity 0.5 (3.35:1). Buttons now keep full contrast while busy and only fade
+  when genuinely unavailable; transition is colors-only.
+- Playwright 13/13 on three consecutive runs; api 24; core 92.83%; ruff clean.
+
 ## 2026-11-25 (2) — real compose verified; API<->OPA policy fixed; deps zero-CVE
 - Docker brought up: `docker compose up -d --build --wait` exit 0, all 7 services healthy
 - e2e **9/9 against the real compose stack** (Postgres/Redis/ClickHouse/OPA), not sqlite
