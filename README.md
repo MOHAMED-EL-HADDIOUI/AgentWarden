@@ -242,7 +242,7 @@ The GitHub Actions workflow is intended to check:
 - Playwright accessibility / happy-path tests.
 - Docker Compose health and API / OPA / dashboard smoke tests.
 
-The repository's remediation records document successful local verification for these gates. **Hosted GitHub Actions runner allocation has been a known blocker**, and the latest visible run is not green. Check the Actions page before treating the current branch as hosted-CI verified.
+The repository's remediation records document successful local verification for these gates. **The latest README-triggered hosted run is not fully green:** the Python lint job failed on Ruff findings (including `UP017` datetime-UTC modernization and `EXE001` shebang/file-mode mismatches). The docs/OWASP/dependency/catalog, pytest + red-team, Gitleaks, OPA, and web jobs had passed when inspected; Docker Compose and Playwright were still running at that point. Check the [Actions page](https://github.com/MOHAMED-EL-HADDIOUI/AgentWarden/actions) for the final run outcome.
 
 ### Release candidate
 
